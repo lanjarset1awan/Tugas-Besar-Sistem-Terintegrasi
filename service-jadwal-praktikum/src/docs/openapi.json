@@ -1,0 +1,164 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Service Penjadwalan Praktikum Mahasiswa (Lokal - MySQL)",
+    "version": "1.0.0",
+    "description": "REST API Lokal (Express.js + MySQL) untuk mengelola jadwal praktikum dan secara otomatis menyinkronkan (POST, GET, PUT, DELETE) tugas praktikum ke Service Manajemen Tugas Cloud (Vercel + Supabase)."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3001",
+      "description": "Local Service Server"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "JadwalInput": {
+        "type": "object",
+        "required": ["judul_pertemuan", "tanggal_praktikum", "jam_mulai", "jam_selesai", "ruang_lab", "asisten_lab"],
+        "properties": {
+          "mata_kuliah_id": { "type": "integer", "example": 1 },
+          "kode_mk": { "type": "string", "example": "IF301", "description": "Alternatif jika tidak mengisi mata_kuliah_id" },
+          "nama_mk": { "type": "string", "example": "Sistem Terintegrasi" },
+          "modul_ke": { "type": "integer", "example": 4 },
+          "judul_pertemuan": { "type": "string", "example": "Integrasi REST API Cloud & Lokal" },
+          "topik": { "type": "string", "example": "Sinkronisasi otomatis MySQL lokal dengan Supabase Cloud" },
+          "hari": { "type": "string", "enum": ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"] },
+          "tanggal_praktikum": { "type": "string", "format": "date", "example": "2026-12-10" },
+          "jam_mulai": { "type": "string", "example": "08:00:00" },
+          "jam_selesai": { "type": "string", "example": "10:30:00" },
+          "ruang_lab": { "type": "string", "example": "Lab Komputasi Terpadu 1" },
+          "asisten_lab": { "type": "string", "example": "Rizky Pratama, S.Kom" },
+          "kelas": { "type": "string", "example": "A" },
+          "kuota": { "type": "integer", "example": 30 },
+          "status": { "type": "string", "enum": ["TERJADWAL", "BERLANGSUNG", "SELESAI", "DIBATALKAN"], "default": "TERJADWAL" },
+          "auto_create_tugas": { "type": "boolean", "default": true },
+          "deadline_tugas_hari": { "type": "integer", "default": 7 },
+          "prioritas_tugas": { "type": "string", "enum": ["RENDAH", "SEDANG", "TINGGI", "MENDESAK"], "default": "SEDANG" }
+        }
+      },
+      "MataKuliahInput": {
+        "type": "object",
+        "required": ["kode_mk", "nama_mk", "dosen_pengampu"],
+        "properties": {
+          "kode_mk": { "type": "string", "example": "IF305" },
+          "nama_mk": { "type": "string", "example": "Keamanan Jaringan" },
+          "sks": { "type": "integer", "example": 3 },
+          "semester": { "type": "integer", "example": 5 },
+          "dosen_pengampu": { "type": "string", "example": "Dr. Ahmad Fauzi, M.T" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Cek status kesehatan MySQL lokal & konektivitas Cloud Service",
+        "responses": {
+          "200": { "description": "Status kesehatan kedua komponen" }
+        }
+      }
+    },
+    "/api/mata-kuliah": {
+      "get": {
+        "tags": ["Mata Kuliah"],
+        "summary": "Ambil semua mata kuliah praktikum",
+        "responses": { "200": { "description": "Daftar mata kuliah" } }
+      },
+      "post": {
+        "tags": ["Mata Kuliah"],
+        "summary": "Tambah mata kuliah praktikum baru",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MataKuliahInput" } } }
+        },
+        "responses": { "201": { "description": "Mata kuliah dibuat" } }
+      }
+    },
+    "/api/jadwal": {
+      "get": {
+        "tags": ["Jadwal Praktikum"],
+        "summary": "Ambil daftar jadwal praktikum (opsional gabung data tugas Cloud via include_tugas=true)",
+        "parameters": [
+          { "name": "kode_mk", "in": "query", "schema": { "type": "string" } },
+          { "name": "hari", "in": "query", "schema": { "type": "string" } },
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "name": "include_tugas", "in": "query", "schema": { "type": "boolean" } }
+        ],
+        "responses": { "200": { "description": "Daftar jadwal praktikum" } }
+      },
+      "post": {
+        "tags": ["Jadwal Praktikum"],
+        "summary": "Buat jadwal praktikum lokal & otomatis buat tugas di Cloud Service (POST)",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/JadwalInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Jadwal dibuat di MySQL & tugas otomatis tersinkronisasi ke Supabase Cloud" }
+        }
+      }
+    },
+    "/api/jadwal/{id}": {
+      "get": {
+        "tags": ["Jadwal Praktikum"],
+        "summary": "Ambil detail jadwal lokal + fetch real-time status tugas dari Cloud (GET)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "include_tugas", "in": "query", "schema": { "type": "boolean", "default": true } }
+        ],
+        "responses": { "200": { "description": "Detail gabungan MySQL + Cloud Supabase" } }
+      },
+      "put": {
+        "tags": ["Jadwal Praktikum"],
+        "summary": "Ubah jadwal lokal & otomatis sinkronkan perubahan tugas ke Cloud (PUT)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/JadwalInput" } } }
+        },
+        "responses": { "200": { "description": "Jadwal & tugas Cloud diperbarui" } }
+      },
+      "delete": {
+        "tags": ["Jadwal Praktikum"],
+        "summary": "Hapus jadwal lokal & otomatis hapus tugas terkait di Cloud (DELETE)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "keep_tugas", "in": "query", "schema": { "type": "boolean", "default": false } }
+        ],
+        "responses": { "200": { "description": "Jadwal dan tugas Cloud dihapus" } }
+      }
+    },
+    "/api/jadwal/{id}/sync": {
+      "post": {
+        "tags": ["Integrasi Cloud"],
+        "summary": "Sinkronisasi ulang manual 1 jadwal ke Cloud Service",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Berhasil disinkronkan" } }
+      }
+    },
+    "/api/jadwal/sync-all": {
+      "post": {
+        "tags": ["Integrasi Cloud"],
+        "summary": "Sinkronisasi batch untuk jadwal berstatus PENDING / FAILED",
+        "responses": { "200": { "description": "Batch selesai" } }
+      }
+    },
+    "/api/sync-logs": {
+      "get": {
+        "tags": ["Integrasi Cloud"],
+        "summary": "Lihat riwayat komunikasi HTTP (GET, POST, PUT, DELETE) antar-service",
+        "parameters": [
+          { "name": "method", "in": "query", "schema": { "type": "string", "enum": ["GET", "POST", "PUT", "DELETE"] } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["SUCCESS", "FAILED"] } }
+        ],
+        "responses": { "200": { "description": "Daftar log komunikasi" } }
+      }
+    }
+  }
+}

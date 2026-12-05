@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Integrasi Jadwal Praktikum (Lokal) & Tugas (Cloud)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #0f172a;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --blue: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    header p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .status-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+    .dot.up { background: var(--green); }
+    .dot.down { background: var(--red); }
+
+    main { max-width: 1400px; margin: 0 auto; padding: 20px; display: grid; gap: 20px; }
+    .grid-top { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
+    .grid-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 1100px) {
+      .grid-top, .grid-lists { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 8px;
+    }
+    .card-header h2 { margin: 0; font-size: 15px; }
+    .sub { font-size: 12px; color: var(--muted); }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; margin-top: 10px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid #334155;
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    button {
+      cursor: pointer;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fff;
+      background: var(--blue);
+    }
+    button.secondary { background: #1e293b; border: 1px solid #334155; color: var(--text); }
+    button.danger { background: #991b1b; }
+    button.success { background: #065f46; }
+    button.amber { background: #92400e; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .item-list { display: flex; flex-direction: column; gap: 10px; max-height: 520px; overflow-y: auto; }
+    .item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .item-top { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+    .item-title { font-weight: 600; font-size: 14px; }
+    .item-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .item-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .b-green { background: #064e3b; color: #6ee7b7; }
+    .b-red { background: #7f1d1d; color: #fca5a5; }
+    .b-amber { background: #78350f; color: #fcd34d; }
+    .b-blue { background: #1e3a8a; color: #93c5fd; }
+    .b-purple { background: #4c1d95; color: #c4b5fd; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .table-wrap { overflow-x: auto; max-height: 280px; overflow-y: auto; }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      max-width: 420px;
+      background: #1e293b;
+      border: 1px solid #3b82f6;
+      color: #f8fafc;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, .5);
+      display: none;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Integrasi Penjadwalan Praktikum &amp; Manajemen Tugas</h1>
+      <p>Service 1 (Lokal: Express + MySQL) &harr; HTTP REST API &harr; Service 2 (Cloud: Vercel + Supabase)</p>
+    </div>
+    <div class="status-row">
+      <span class="pill"><span id="dot-mysql" class="dot"></span>MySQL Lokal: <span id="txt-mysql">Memeriksa...</span></span>
+      <span class="pill"><span id="dot-cloud" class="dot"></span>Cloud Service: <span id="txt-cloud">Memeriksa...</span></span>
+      <a class="pill" href="/api-docs" target="_blank">Swagger Lokal</a>
+      <a id="link-cloud-docs" class="pill" href="#" target="_blank">Swagger Cloud</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid-top">
+      <!-- Form Buat/Edit Jadwal -->
+      <section class="card">
+        <div class="card-header">
+          <h2 id="form-title">Buat Jadwal Praktikum Baru</h2>
+          <button type="button" class="secondary" id="btn-reset-form" style="display:none">Batal Edit</button>
+        </div>
+        <p class="sub">Saat jadwal dibuat/diubah, service lokal otomatis memanggil <code>POST/PUT</code> ke Cloud Service untuk mengelola tugas di Supabase.</p>
+        <form id="jadwal-form">
+          <input type="hidden" id="edit-id" value="" />
+          <label for="mata_kuliah_id">Mata Kuliah Praktikum</label>
+          <select id="mata_kuliah_id" required></select>
+
+          <div class="row-2">
+            <div>
+              <label for="modul_ke">Modul Ke</label>
+              <input type="number" id="modul_ke" min="1" value="4" required />
+            </div>
+            <div>
+              <label for="kelas">Kelas</label>
+              <input type="text" id="kelas" value="A" required />
+            </div>
+          </div>
+
+          <label for="judul_pertemuan">Judul Pertemuan</label>
+          <input type="text" id="judul_pertemuan" placeholder="Misal: Integrasi REST API Cloud & Lokal" required />
+
+          <label for="topik">Topik Pembahasan</label>
+          <textarea id="topik" rows="2" placeholder="Deskripsi materi praktikum..."></textarea>
+
+          <div class="row-2">
+            <div>
+              <label for="tanggal_praktikum">Tanggal Praktikum</label>
+              <input type="date" id="tanggal_praktikum" required />
+            </div>
+            <div>
+              <label for="deadline_tugas_hari">Deadline Tugas (+Hari)</label>
+              <input type="number" id="deadline_tugas_hari" min="1" value="7" required />
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div>
+              <label for="jam_mulai">Jam Mulai</label>
+              <input type="time" id="jam_mulai" value="08:00" required />
+            </div>
+            <div>
+              <label for="jam_selesai">Jam Selesai</label>
+              <input type="time" id="jam_selesai" value="10:30" required />
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div>
+              <label for="ruang_lab">Ruang Lab</label>
+              <input type="text" id="ruang_lab" value="Lab Komputasi Terpadu 1" required />
+            </div>
+            <div>
+              <label for="asisten_lab">Asisten Lab</label>
+              <input type="text" id="asisten_lab" value="Rizky Pratama, S.Kom" required />
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div>
+              <label for="status">Status Jadwal</label>
+              <select id="status">
+                <option value="TERJADWAL">TERJADWAL</option>
+                <option value="BERLANGSUNG">BERLANGSUNG</option>
+                <option value="SELESAI">SELESAI</option>
+                <option value="DIBATALKAN">DIBATALKAN</option>
+              </select>
+            </div>
+            <div>
+              <label for="prioritas_tugas">Prioritas Tugas Auto</label>
+              <select id="prioritas_tugas">
+                <option value="SEDANG">SEDANG</option>
+                <option value="TINGGI">TINGGI</option>
+                <option value="MENDESAK">MENDESAK</option>
+                <option value="RENDAH">RENDAH</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top: 14px; display: flex; gap: 8px;">
+            <button type="submit" id="btn-submit" style="flex: 1;">Simpan Jadwal &amp; Auto-Create Tugas</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Dual Panel: Jadwal Lokal & Tugas Cloud -->
+      <div class="grid-lists">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Jadwal Praktikum (MySQL Lokal)</h2>
+              <span class="sub">Port 3001 &bull; Sinkronisasi otomatis ke Cloud</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="amber" onclick="syncAllPending()">Sync Pending</button>
+              <button type="button" class="secondary" onclick="refreshAll()">Refresh</button>
+            </div>
+          </div>
+          <div id="jadwal-list" class="item-list">
+            <div class="sub">Memuat jadwal praktikum...</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Tugas Mahasiswa (Cloud Supabase)</h2>
+              <span class="sub" id="cloud-url-label">Mengambil data dari Cloud Service...</span>
+            </div>
+            <button type="button" class="secondary" onclick="loadCloudTasks()">Refresh Cloud</button>
+          </div>
+          <div id="tugas-list" class="item-list">
+            <div class="sub">Memuat daftar tugas dari Cloud...</div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Log Komunikasi HTTP -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Log Komunikasi HTTP REST API (Lokal &rarr; Cloud)</h2>
+          <span class="sub">Merekam request <code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>DELETE</code> beserta status HTTP dan latensi (ms)</span>
+        </div>
+        <button type="button" class="secondary" onclick="loadSyncLogs()">Refresh Log</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>Method</th>
+              <th>Target Endpoint Cloud</th>
+              <th>HTTP Status</th>
+              <th>Latensi</th>
+              <th>Hasil</th>
+            </tr>
+          </thead>
+          <tbody id="sync-logs-body">
+            <tr><td colspan="6" class="sub">Memuat log sinkronisasi...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    const state = {
+      jadwals: [],
+      mataKuliah: [],
+      cloudUrl: ''
+    };
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.borderColor = isError ? '#ef4444' : '#10b981';
+      el.style.display = 'block';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.style.display = 'none'; }, 4500);
+    }
+
+    function badgeClass(status) {
+      if (['SYNCED', 'SUCCESS', 'SELESAI', 'AUTO_JADWAL'].includes(status)) return 'b-green';
+      if (['FAILED', 'DIBATALKAN', 'TERLAMBAT', 'MENDESAK'].includes(status)) return 'b-red';
+      if (['SEDANG_DIKERJAKAN', 'BERLANGSUNG', 'TINGGI', 'PENDING'].includes(status)) return 'b-amber';
+      if (['MANUAL'].includes(status)) return 'b-purple';
+      return 'b-blue';
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+        const mysqlUp = data.local_database === 'Connected';
+        const cloudUp = data.cloud_service?.reachable;
+
+        document.getElementById('dot-mysql').className = 'dot ' + (mysqlUp ? 'up' : 'down');
+        document.getElementById('txt-mysql').textContent = mysqlUp ? 'Connected' : 'Error';
+
+        document.getElementById('dot-cloud').className = 'dot ' + (cloudUp ? 'up' : 'down');
+        document.getElementById('txt-cloud').textContent = cloudUp
+          ? `Online (${data.cloud_service.latency_ms}ms)`
+          : 'Offline';
+
+        state.cloudUrl = data.cloud_service?.url || '';
+        document.getElementById('cloud-url-label').textContent = state.cloudUrl;
+        const cloudLink = document.getElementById('link-cloud-docs');
+        cloudLink.href = state.cloudUrl ? `${state.cloudUrl}/api-docs` : '#';
+      } catch {
+        document.getElementById('txt-mysql').textContent = 'Offline';
+      }
+    }
+
+    async function loadMataKuliah() {
+      const select = document.getElementById('mata_kuliah_id');
+      try {
+        const res = await fetch('/api/mata-kuliah');
+        const json = await res.json();
+        state.mataKuliah = json.data || [];
+        select.innerHTML = state.mataKuliah
+          .map(mk => `<option value="${mk.id}">${escapeHtml(mk.kode_mk)} - ${escapeHtml(mk.nama_mk)}</option>`)
+          .join('');
+      } catch {
+        select.innerHTML = '<option value="">Gagal memuat mata kuliah</option>';
+      }
+    }
+
+    async function loadJadwal() {
+      const container = document.getElementById('jadwal-list');
+      try {
+        const res = await fetch('/api/jadwal');
+        const json = await res.json();
+        if (!json.success) throw new Error(json.message);
+        state.jadwals = json.data || [];
+
+        if (state.jadwals.length === 0) {
+          container.innerHTML = '<div class="sub">Belum ada jadwal praktikum. Silakan tambah melalui form di kiri.</div>';
+          return;
+        }
+
+        container.innerHTML = state.jadwals.map(j => `
+          <div class="item">
+            <div class="item-top">
+              <div>
+                <div class="item-title">[${escapeHtml(j.kode_mk)}] Modul ${escapeHtml(j.modul_ke)}: ${escapeHtml(j.judul_pertemuan)}</div>
+                <div class="item-meta">
+                  ${escapeHtml(j.nama_mk)} &bull; ${escapeHtml(j.hari)}, ${escapeHtml(j.tanggal_praktikum)}
+                  (${escapeHtml(String(j.jam_mulai).slice(0,5))} - ${escapeHtml(String(j.jam_selesai).slice(0,5))})
+                </div>
+                <div class="item-meta">Lab: ${escapeHtml(j.ruang_lab)} &bull; Asisten: ${escapeHtml(j.asisten_lab)}</div>
+                <div class="item-meta">Cloud Tugas ID: <code>${escapeHtml(j.cloud_tugas_id || '-')}</code></div>
+              </div>
+              <div style="display:flex; flex-direction:column; align-items:end; gap:4px;">
+                <span class="badge ${badgeClass(j.sync_status)}">Sync: ${escapeHtml(j.sync_status)}</span>
+                <span class="badge ${badgeClass(j.status)}">${escapeHtml(j.status)}</span>
+              </div>
+            </div>
+            <div class="item-actions">
+              <button type="button" class="secondary" onclick="inspectJadwal(${j.id})">GET Detail + Cloud</button>
+              <button type="button" class="secondary" onclick="startEdit(${j.id})">Edit (PUT)</button>
+              <button type="button" class="success" onclick="syncOne(${j.id})">Sync Ulang</button>
+              <button type="button" class="danger" onclick="deleteJadwal(${j.id})">Hapus (DELETE)</button>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        container.innerHTML = `<div class="sub" style="color:#fca5a5;">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function loadCloudTasks() {
+      const container = document.getElementById('tugas-list');
+      try {
+        const res = await fetch('/api/cloud/tugas');
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          throw new Error(json.error || json.message || 'Cloud Service belum aktif');
+        }
+
+        const tasks = json.data || [];
+        if (tasks.length === 0) {
+          container.innerHTML = '<div class="sub">Belum ada tugas di Supabase Cloud.</div>';
+          return;
+        }
+
+        container.innerHTML = tasks.map(t => `
+          <div class="item">
+            <div class="item-top">
+              <div>
+                <div class="item-title">${escapeHtml(t.judul_tugas)}</div>
+                <div class="item-meta">[${escapeHtml(t.kode_mk)}] ${escapeHtml(t.nama_mk)} &bull; Jadwal ID: ${escapeHtml(t.jadwal_id ?? 'Manual')}</div>
+                <div class="item-meta">Deadline: ${escapeHtml(new Date(t.deadline).toLocaleString('id-ID'))}</div>
+                <div class="item-meta">Lab: ${escapeHtml(t.ruang_lab || '-')}</div>
+              </div>
+              <div style="display:flex; flex-direction:column; align-items:end; gap:4px;">
+                <span class="badge ${badgeClass(t.sumber)}">${escapeHtml(t.sumber)}</span>
+                <span class="badge ${badgeClass(t.prioritas)}">${escapeHtml(t.prioritas)}</span>
+              </div>
+            </div>
+            <div class="item-actions" style="align-items:center;">
+              <span class="sub">Status:</span>
+              <select style="width:auto; padding:4px 8px;" onchange="updateCloudTaskStatus('${escapeHtml(t.id)}', this.value)">
+                ${['BELUM_DIKERJAKAN', 'SEDANG_DIKERJAKAN', 'SELESAI', 'TERLAMBAT', 'DIBATALKAN']
+                  .map(s => `<option value="${s}" ${t.status === s ? 'selected' : ''}>${s}</option>`)
+                  .join('')}
+              </select>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        container.innerHTML = `<div class="sub" style="color:#fca5a5;">Gagal terhubung ke Cloud Service: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function loadSyncLogs() {
+      const tbody = document.getElementById('sync-logs-body');
+      try {
+        const res = await fetch('/api/sync-logs?limit=25');
+        const json = await res.json();
+        const logs = json.data || [];
+        if (logs.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="sub">Belum ada aktivitas komunikasi HTTP.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = logs.map(l => `
+          <tr>
+            <td>${escapeHtml(l.created_at)}</td>
+            <td><span class="badge b-blue">${escapeHtml(l.http_method)}</span></td>
+            <td><code>${escapeHtml(l.target_url)}</code></td>
+            <td>${escapeHtml(l.response_status ?? '-')}</td>
+            <td>${escapeHtml(l.latency_ms ?? '-')} ms</td>
+            <td><span class="badge ${badgeClass(l.status)}">${escapeHtml(l.status)}</span></td>
+          </tr>
+        `).join('');
+      } catch {
+        tbody.innerHTML = '<tr><td colspan="6" class="sub">Gagal memuat log sinkronisasi.</td></tr>';
+      }
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadHealth(), loadJadwal(), loadCloudTasks(), loadSyncLogs()]);
+    }
+
+    function startEdit(id) {
+      const item = state.jadwals.find(j => j.id === id);
+      if (!item) return;
+      document.getElementById('edit-id').value = item.id;
+      document.getElementById('form-title').textContent = `Edit Jadwal #${item.id}`;
+      document.getElementById('btn-submit').textContent = 'Simpan Perubahan & Sync (PUT)';
+      document.getElementById('btn-reset-form').style.display = 'inline-block';
+
+      document.getElementById('mata_kuliah_id').value = item.mata_kuliah_id;
+      document.getElementById('modul_ke').value = item.modul_ke;
+      document.getElementById('kelas').value = item.kelas;
+      document.getElementById('judul_pertemuan').value = item.judul_pertemuan;
+      document.getElementById('topik').value = item.topik || '';
+      document.getElementById('tanggal_praktikum').value = item.tanggal_praktikum;
+      document.getElementById('deadline_tugas_hari').value = item.deadline_tugas_hari || 7;
+      document.getElementById('jam_mulai').value = String(item.jam_mulai).slice(0, 5);
+      document.getElementById('jam_selesai').value = String(item.jam_selesai).slice(0, 5);
+      document.getElementById('ruang_lab').value = item.ruang_lab;
+      document.getElementById('asisten_lab').value = item.asisten_lab;
+      document.getElementById('status').value = item.status;
+    }
+
+    function resetForm() {
+      document.getElementById('edit-id').value = '';
+      document.getElementById('form-title').textContent = 'Buat Jadwal Praktikum Baru';
+      document.getElementById('btn-submit').textContent = 'Simpan Jadwal & Auto-Create Tugas';
+      document.getElementById('btn-reset-form').style.display = 'none';
+      document.getElementById('jadwal-form').reset();
+      document.getElementById('tanggal_praktikum').value = new Date().toISOString().slice(0, 10);
+    }
+
+    document.getElementById('btn-reset-form').addEventListener('click', resetForm);
+
+    document.getElementById('jadwal-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('edit-id').value;
+      const payload = {
+        mata_kuliah_id: Number(document.getElementById('mata_kuliah_id').value),
+        modul_ke: Number(document.getElementById('modul_ke').value),
+        kelas: document.getElementById('kelas').value,
+        judul_pertemuan: document.getElementById('judul_pertemuan').value,
+        topik: document.getElementById('topik').value,
+        tanggal_praktikum: document.getElementById('tanggal_praktikum').value,
+        deadline_tugas_hari: Number(document.getElementById('deadline_tugas_hari').value),
+        jam_mulai: document.getElementById('jam_mulai').value + ':00',
+        jam_selesai: document.getElementById('jam_selesai').value + ':00',
+        ruang_lab: document.getElementById('ruang_lab').value,
+        asisten_lab: document.getElementById('asisten_lab').value,
+        status: document.getElementById('status').value,
+        prioritas_tugas: document.getElementById('prioritas_tugas').value,
+        auto_create_tugas: true
+      };
+
+      const url = editId ? `/api/jadwal/${editId}` : '/api/jadwal';
+      const method = editId ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.message || 'Gagal menyimpan jadwal', true);
+        return;
+      }
+      showToast(json.message);
+      resetForm();
+      await refreshAll();
+    });
+
+    async function inspectJadwal(id) {
+      const res = await fetch(`/api/jadwal/${id}`);
+      const json = await res.json();
+      if (!res.ok) return showToast(json.message, true);
+      const taskTitle = json.data?.tugas_cloud?.judul_tugas || 'Belum tersinkron di Cloud';
+      const taskStatus = json.data?.tugas_cloud?.status || '-';
+      showToast(`GET /api/jadwal/${id} -> Tugas Cloud: "${taskTitle}" (${taskStatus})`);
+      await loadSyncLogs();
+    }
+
+    async function syncOne(id) {
+      const res = await fetch(`/api/jadwal/${id}/sync`, { method: 'POST' });
+      const json = await res.json();
+      showToast(json.message || 'Sinkronisasi selesai', !res.ok);
+      await refreshAll();
+    }
+
+    async function syncAllPending() {
+      const res = await fetch('/api/jadwal/sync-all', { method: 'POST' });
+      const json = await res.json();
+      showToast(json.message || 'Batch sync selesai', !res.ok);
+      await refreshAll();
+    }
+
+    async function deleteJadwal(id) {
+      if (!confirm(`Hapus jadwal #${id} dari MySQL lokal sekaligus tugas otomatisnya di Cloud Supabase?`)) return;
+      const res = await fetch(`/api/jadwal/${id}`, { method: 'DELETE' });
+      const json = await res.json();
+      showToast(json.message, !res.ok);
+      await refreshAll();
+    }
+
+    async function updateCloudTaskStatus(tugasId, status) {
+      const res = await fetch(`/api/cloud/tugas/${tugasId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      const json = await res.json();
+      showToast(res.ok ? `Status tugas Cloud diubah menjadi ${status}` : (json.message || 'Gagal ubah status'), !res.ok);
+      await refreshAll();
+    }
+
+    document.getElementById('tanggal_praktikum').value = new Date().toISOString().slice(0, 10);
+    loadMataKuliah().then(refreshAll);
+  </script>
+</body>
+</html>

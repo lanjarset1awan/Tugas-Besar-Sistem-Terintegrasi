@@ -1,0 +1,284 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Service Manajemen Tugas Praktikum (Cloud - Vercel & Supabase)",
+    "version": "1.0.0",
+    "description": "REST API berbasis Cloud (Vercel Serverless + Supabase PostgreSQL) untuk mengelola tugas praktikum mahasiswa, pengumpulan berkas, dan sinkronisasi otomatis dari Service Penjadwalan Praktikum Lokal (MySQL)."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Current Host (Vercel Cloud atau Localhost:3002)"
+    },
+    {
+      "url": "http://localhost:3002",
+      "description": "Local Development Server"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "API Key bersama antar-service (default: rahasia-integrasi-praktikum-2026)"
+      }
+    },
+    "schemas": {
+      "TugasInput": {
+        "type": "object",
+        "required": ["kode_mk", "nama_mk", "judul_tugas", "deadline"],
+        "properties": {
+          "jadwal_id": { "type": "integer", "nullable": true, "example": 10 },
+          "kode_mk": { "type": "string", "example": "IF301" },
+          "nama_mk": { "type": "string", "example": "Sistem Terintegrasi" },
+          "judul_tugas": { "type": "string", "example": "Laporan Praktikum Modul 4: API Gateway" },
+          "deskripsi": { "type": "string", "example": "Buat dokumentasi dan pengujian integrasi 2 service." },
+          "kategori": {
+            "type": "string",
+            "enum": ["PRE_LAB", "LAPORAN_PRAKTIKUM", "POST_LAB", "PROJECT", "TUGAS_TAMBAHAN"],
+            "default": "LAPORAN_PRAKTIKUM"
+          },
+          "prioritas": {
+            "type": "string",
+            "enum": ["RENDAH", "SEDANG", "TINGGI", "MENDESAK"],
+            "default": "SEDANG"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["BELUM_DIKERJAKAN", "SEDANG_DIKERJAKAN", "SELESAI", "TERLAMBAT", "DIBATALKAN"],
+            "default": "BELUM_DIKERJAKAN"
+          },
+          "tanggal_praktikum": { "type": "string", "format": "date", "example": "2026-12-10" },
+          "deadline": { "type": "string", "format": "date-time", "example": "2026-12-17T23:59:59+07:00" },
+          "ruang_lab": { "type": "string", "example": "Lab Komputasi Terpadu 1" },
+          "asisten_lab": { "type": "string", "example": "Rizky Pratama, S.Kom" },
+          "sumber": { "type": "string", "enum": ["AUTO_JADWAL", "MANUAL"], "default": "MANUAL" }
+        }
+      },
+      "PengumpulanInput": {
+        "type": "object",
+        "required": ["nim", "nama_mahasiswa", "link_berkas"],
+        "properties": {
+          "nim": { "type": "string", "example": "220102005" },
+          "nama_mahasiswa": { "type": "string", "example": "Siti Aminah" },
+          "link_berkas": { "type": "string", "example": "https://github.com/sitiaminah/tugas-modul-4" },
+          "catatan": { "type": "string", "example": "Sudah dicoba dengan Postman dan Swagger." }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Cek status kesehatan Service Cloud & koneksi Supabase",
+        "responses": {
+          "200": { "description": "Service sehat dan siap menerima request" }
+        }
+      }
+    },
+    "/api/tugas": {
+      "get": {
+        "tags": ["Tugas"],
+        "summary": "Ambil daftar seluruh tugas praktikum",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "name": "kode_mk", "in": "query", "schema": { "type": "string" } },
+          { "name": "sumber", "in": "query", "schema": { "type": "string", "enum": ["AUTO_JADWAL", "MANUAL"] } },
+          { "name": "jadwal_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Cari judul/nama MK" }
+        ],
+        "responses": {
+          "200": { "description": "Daftar tugas berhasil diambil" }
+        }
+      },
+      "post": {
+        "tags": ["Tugas"],
+        "summary": "Buat tugas baru (otomatis dari jadwal lokal atau manual)",
+        "security": [{ "ApiKeyAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TugasInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Tugas berhasil dibuat" },
+          "400": { "description": "Validasi gagal" },
+          "401": { "description": "API Key tidak valid" },
+          "409": { "description": "Tugas AUTO_JADWAL untuk jadwal_id sudah ada" }
+        }
+      }
+    },
+    "/api/tugas/statistik": {
+      "get": {
+        "tags": ["Tugas"],
+        "summary": "Ambil ringkasan statistik tugas dan pengumpulan",
+        "responses": {
+          "200": { "description": "Statistik berhasil dihitung" }
+        }
+      }
+    },
+    "/api/tugas/by-jadwal/{jadwalId}": {
+      "get": {
+        "tags": ["Integrasi Jadwal"],
+        "summary": "Ambil tugas berdasarkan ID jadwal praktikum lokal",
+        "parameters": [
+          { "name": "jadwalId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Tugas ditemukan" },
+          "404": { "description": "Tugas untuk jadwal tersebut tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Integrasi Jadwal"],
+        "summary": "Sinkronkan pembaruan tugas berdasarkan ID jadwal praktikum",
+        "security": [{ "ApiKeyAuth": [] }],
+        "parameters": [
+          { "name": "jadwalId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TugasInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Tugas tersinkronisasi" },
+          "404": { "description": "Tugas tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Integrasi Jadwal"],
+        "summary": "Hapus tugas otomatis saat jadwal praktikum lokal dihapus",
+        "security": [{ "ApiKeyAuth": [] }],
+        "parameters": [
+          { "name": "jadwalId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Tugas berhasil dihapus" },
+          "404": { "description": "Tugas tidak ditemukan" }
+        }
+      }
+    },
+    "/api/tugas/{id}": {
+      "get": {
+        "tags": ["Tugas"],
+        "summary": "Ambil detail tugas beserta daftar pengumpulan",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail tugas" },
+          "404": { "description": "Tugas tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Tugas"],
+        "summary": "Perbarui status, prioritas, atau detail tugas",
+        "security": [{ "ApiKeyAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TugasInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Tugas berhasil diperbarui" }
+        }
+      },
+      "delete": {
+        "tags": ["Tugas"],
+        "summary": "Hapus tugas berdasarkan UUID",
+        "security": [{ "ApiKeyAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Tugas berhasil dihapus" }
+        }
+      }
+    },
+    "/api/tugas/{tugasId}/pengumpulan": {
+      "get": {
+        "tags": ["Pengumpulan"],
+        "summary": "Lihat daftar mahasiswa yang sudah mengumpulkan tugas",
+        "parameters": [
+          { "name": "tugasId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar pengumpulan tugas" }
+        }
+      },
+      "post": {
+        "tags": ["Pengumpulan"],
+        "summary": "Kumpulkan berkas/link tugas mahasiswa",
+        "security": [{ "ApiKeyAuth": [] }],
+        "parameters": [
+          { "name": "tugasId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PengumpulanInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Pengumpulan berhasil" }
+        }
+      }
+    },
+    "/api/pengumpulan/{submissionId}": {
+      "put": {
+        "tags": ["Pengumpulan"],
+        "summary": "Beri nilai atau status review pada pengumpulan mahasiswa",
+        "security": [{ "ApiKeyAuth": [] }],
+        "parameters": [
+          { "name": "submissionId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_review": { "type": "string", "enum": ["MENUNGGU", "DITERIMA", "REVISI"] },
+                  "nilai": { "type": "number", "example": 92.5 },
+                  "komentar_asisten": { "type": "string", "example": "Bagus, dokumentasi rapi." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Penilaian tersimpan" }
+        }
+      },
+      "delete": {
+        "tags": ["Pengumpulan"],
+        "summary": "Hapus data pengumpulan tugas",
+        "security": [{ "ApiKeyAuth": [] }],
+        "parameters": [
+          { "name": "submissionId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Data pengumpulan dihapus" }
+        }
+      }
+    }
+  }
+}
