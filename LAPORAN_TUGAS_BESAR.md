@@ -223,7 +223,7 @@ Struktur direktori utama:
 - `src/config/database.js`: Mengelola *connection pool* `mysql2/promise` dengan `dateStrings: true` untuk menjaga konsistensi format `DATE` dan `TIME`.
 - `src/services/cloudTaskClient.js`: HTTP client berbasis `axios` yang mengirimkan request `GET`, `POST`, `PUT`, dan `DELETE` ke Cloud Service dengan header `x-api-key` dan pengukuran latensi (`latencyMs`).
 - `src/controllers/jadwalController.js`: Mengelola logika bisnis CRUD jadwal sekaligus memanggil `cloudTaskClient`, memperbarui kolom `cloud_tugas_id` & `sync_status`, serta mencatat setiap request ke tabel `log_sinkronisasi`.
-- `src/public/index.html`: Antarmuka web lokal interaktif untuk demonstrasi langsung CRUD jadwal, pengisian otomatis aturan SOP per mata kuliah (`applySopDefaults()`), filter data per mata kuliah (`ELDAS`, `PPB`, `PROGDAS`), pemantauan tugas cloud, dan inspeksi log komunikasi HTTP.
+- `src/public/index.html`: Antarmuka web lokal interaktif dengan tab **Buat Jadwal** dan **+ Tambah / Kelola MK** (CRUD `/api/mata-kuliah` yang otomatis menyinkronkan dropdown filter mata kuliah), form awal yang bersih tanpa nilai bawaan kaku, pengisian otomatis aturan SOP per mata kuliah (`applySopDefaults()`), pemantauan tugas cloud, tombol `GET Detail + Cloud` untuk uji langsung pembacaan gabungan, serta inspeksi log komunikasi HTTP.
 
 #### Mekanisme Resiliensi (Graceful Degradation)
 Apabila Cloud Service sedang tidak dapat dijangkau saat jadwal baru dibuat, jadwal tetap tersimpan di MySQL lokal dengan `sync_status = 'FAILED'` sehingga data lokal tidak hilang. Admin/asisten dapat menjalankan `POST /api/jadwal/:id/sync` atau `POST /api/jadwal/sync-all` untuk menyinkronkan ulang ke Cloud.
@@ -366,7 +366,7 @@ Kedua service dilengkapi spesifikasi **OpenAPI 3.0.3** (`src/docs/openapi.json`)
 ### 5.4 Pengujian dengan Postman & Automated Test
 Koleksi pengujian lengkap tersedia pada file `Integrasi_Praktikum_Tugas.postman_collection.json` beserta environment `Integrasi_Praktikum_Tugas.postman_environment.json`. Pengujian mencakup validasi `201 Created`, `200 OK`, penyimpanan otomatis variabel `created_jadwal_id` dan `cloud_tugas_id`, pengujian `PUT`/`DELETE` tersinkronisasi, hingga pengumpulan tugas mahasiswa.
 
-Selain itu, masing-masing service dilengkapi pengujian otomatis menggunakan `node --test` (`tests/tugas.test.js` dan `tests/jadwal.test.js`) yang memverifikasi seluruh siklus `GET`, `POST`, `PUT`, `DELETE`, autentikasi `x-api-key`, serta mekanisme recovery sinkronisasi (`3/3` test lolos pada kedua service menggunakan mock database in-memory, serta terverifikasi terhubung langsung ke MySQL XAMPP dan deployment Vercel + Supabase).
+Selain itu, masing-masing service dilengkapi pengujian otomatis menggunakan `node --test` (`tests/tugas.test.js` dan `tests/jadwal.test.js`) yang memverifikasi seluruh siklus `GET`, `POST`, `PUT`, `DELETE`, autentikasi `x-api-key`, pengelolaan master mata kuliah (`/api/mata-kuliah` + validasi duplikat `409`), serta mekanisme recovery sinkronisasi (`3/3` test lolos pada `service-manajemen-tugas` dan `4/4` test lolos pada `service-jadwal-praktikum` menggunakan mock database in-memory, serta terverifikasi terhubung langsung ke MySQL XAMPP dan deployment Vercel + Supabase).
 
 *(Catatan untuk lampiran dokumen Word/PDF: tambahkan screenshot tampilan Dashboard Lokal, Swagger UI, halaman Vercel, dan tabel Supabase/MySQL dari pengujian langsung sebagai bukti visual.)*
 
