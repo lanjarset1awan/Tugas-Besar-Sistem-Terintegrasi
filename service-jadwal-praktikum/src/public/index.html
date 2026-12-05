@@ -6,19 +6,20 @@
   <title>Dashboard Integrasi Jadwal Praktikum (Lokal) & Tugas (Cloud)</title>
   <style>
     :root {
-      --bg: #ffffff;
-      --surface: #ffffff;
-      --surface-2: #fafafa;
-      --border: #d4d4d4;
-      --text: #111111;
-      --muted: #555555;
+      --bg: #0a0a0a;
+      --surface: #121212;
+      --surface-2: #181818;
+      --border: #2b2b2b;
+      --text: #ededed;
+      --muted: #a3a3a3;
+      color-scheme: dark;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; font-size: 14px; }
     header {
-      background: #ffffff;
-      border-bottom: 1px solid #111111;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
       padding: 16px 24px;
       display: flex;
       flex-wrap: wrap;
@@ -26,7 +27,7 @@
       justify-content: space-between;
       gap: 12px;
     }
-    header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    header h1 { margin: 0; font-size: 18px; font-weight: 600; color: #ffffff; }
     header p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
     .status-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .pill {
@@ -36,15 +37,15 @@
       padding: 5px 10px;
       font-size: 12px;
       font-weight: 500;
-      background: #ffffff;
-      border: 1px solid #cccccc;
+      background: #1a1a1a;
+      border: 1px solid #333333;
       color: var(--text);
       text-decoration: none;
     }
-    .pill:hover { background: #f4f4f4; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #888888; }
-    .dot.up { background: #111111; }
-    .dot.down { background: #b91c1c; }
+    .pill:hover { background: #262626; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #737373; }
+    .dot.up { background: #22c55e; }
+    .dot.down { background: #ef4444; }
 
     main { max-width: 1400px; margin: 0 auto; padding: 20px; display: grid; gap: 20px; }
     .grid-top { display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: start; }
@@ -64,50 +65,50 @@
       align-items: center;
       margin-bottom: 12px;
       padding-bottom: 8px;
-      border-bottom: 1px solid #eeeeee;
+      border-bottom: 1px solid #262626;
       gap: 8px;
     }
-    .card-header h2 { margin: 0; font-size: 15px; font-weight: 600; }
+    .card-header h2 { margin: 0; font-size: 15px; font-weight: 600; color: #ffffff; }
     .sub { font-size: 12px; color: var(--muted); }
 
-    label { display: block; font-size: 12px; font-weight: 500; color: #333333; margin-bottom: 4px; margin-top: 10px; }
+    label { display: block; font-size: 12px; font-weight: 500; color: #d4d4d4; margin-bottom: 4px; margin-top: 10px; }
     input, select, textarea {
       width: 100%;
-      background: #ffffff;
-      border: 1px solid #bbbbbb;
+      background: #1a1a1a;
+      border: 1px solid #333333;
       color: var(--text);
       padding: 7px 9px;
       font-size: 13px;
     }
-    input:focus, select:focus, textarea:focus { outline: 1px solid #111111; border-color: #111111; }
+    input:focus, select:focus, textarea:focus { outline: 1px solid #737373; border-color: #737373; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
     button {
       cursor: pointer;
-      border: 1px solid #111111;
+      border: 1px solid #ededed;
       padding: 7px 12px;
       font-size: 12px;
       font-weight: 500;
-      color: #ffffff;
-      background: #111111;
+      color: #0a0a0a;
+      background: #ededed;
     }
-    button:hover { background: #333333; }
-    button.secondary { background: #ffffff; border: 1px solid #bbbbbb; color: #111111; }
-    button.secondary:hover { background: #f4f4f4; }
-    button.danger { background: #ffffff; border: 1px solid #991b1b; color: #991b1b; }
-    button.danger:hover { background: #fef2f2; }
-    button.success { background: #ffffff; border: 1px solid #111111; color: #111111; }
-    button.amber { background: #ffffff; border: 1px solid #111111; color: #111111; }
+    button:hover { background: #d4d4d4; }
+    button.secondary { background: #1a1a1a; border: 1px solid #3a3a3a; color: #ededed; }
+    button.secondary:hover { background: #262626; }
+    button.danger { background: #1a1a1a; border: 1px solid #7f1d1d; color: #fca5a5; }
+    button.danger:hover { background: #2a1212; }
+    button.success { background: #1a1a1a; border: 1px solid #3a3a3a; color: #ededed; }
+    button.amber { background: #1a1a1a; border: 1px solid #3a3a3a; color: #ededed; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .item-list { display: flex; flex-direction: column; gap: 10px; max-height: 520px; overflow-y: auto; }
     .item {
       background: var(--surface-2);
-      border: 1px solid #dddddd;
+      border: 1px solid #2a2a2a;
       padding: 12px;
     }
     .item-top { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
-    .item-title { font-weight: 600; font-size: 14px; }
+    .item-title { font-weight: 600; font-size: 14px; color: #ffffff; }
     .item-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
     .item-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 
@@ -116,20 +117,20 @@
       padding: 2px 7px;
       font-size: 11px;
       font-weight: 500;
-      border: 1px solid #cccccc;
-      background: #ffffff;
-      color: #111111;
+      border: 1px solid #3a3a3a;
+      background: #1f1f1f;
+      color: #e5e5e5;
     }
-    .b-green { border-color: #111111; background: #111111; color: #ffffff; }
-    .b-red { border-color: #991b1b; color: #991b1b; }
-    .b-amber { border-color: #555555; color: #111111; background: #eeeeee; }
-    .b-blue { border-color: #111111; color: #111111; }
-    .b-purple { border-color: #666666; color: #444444; }
+    .b-green { border-color: #ededed; background: #ededed; color: #0a0a0a; }
+    .b-red { border-color: #7f1d1d; background: #2a1212; color: #fca5a5; }
+    .b-amber { border-color: #525252; color: #e5e5e5; background: #262626; }
+    .b-blue { border-color: #404040; color: #e5e5e5; }
+    .b-purple { border-color: #404040; color: #a3a3a3; }
 
-    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; background: #f0f0f0; padding: 1px 4px; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; background: #222222; color: #e5e5e5; padding: 1px 4px; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e5e5e5; }
-    th { color: #111111; font-weight: 600; border-bottom: 1px solid #111111; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #262626; }
+    th { color: #ffffff; font-weight: 600; border-bottom: 1px solid #404040; }
     .table-wrap { overflow-x: auto; max-height: 280px; overflow-y: auto; }
 
     #toast {
@@ -137,8 +138,8 @@
       bottom: 20px;
       right: 20px;
       max-width: 420px;
-      background: #111111;
-      border: 1px solid #111111;
+      background: #1f1f1f;
+      border: 1px solid #525252;
       color: #ffffff;
       padding: 12px 16px;
       font-size: 13px;
@@ -335,8 +336,8 @@
     function showToast(msg, isError = false) {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.style.background = isError ? '#991b1b' : '#111111';
-      el.style.borderColor = isError ? '#991b1b' : '#111111';
+      el.style.background = isError ? '#450a0a' : '#1f1f1f';
+      el.style.borderColor = isError ? '#991b1b' : '#525252';
       el.style.display = 'block';
       clearTimeout(window.__toastTimer);
       window.__toastTimer = setTimeout(() => { el.style.display = 'none'; }, 4500);
@@ -427,7 +428,7 @@
           </div>
         `).join('');
       } catch (err) {
-        container.innerHTML = `<div class="sub" style="color:#991b1b;">${escapeHtml(err.message)}</div>`;
+        container.innerHTML = `<div class="sub" style="color:#fca5a5;">${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -471,7 +472,7 @@
           </div>
         `).join('');
       } catch (err) {
-        container.innerHTML = `<div class="sub" style="color:#991b1b;">Gagal terhubung ke Cloud Service: ${escapeHtml(err.message)}</div>`;
+        container.innerHTML = `<div class="sub" style="color:#fca5a5;">Gagal terhubung ke Cloud Service: ${escapeHtml(err.message)}</div>`;
       }
     }
 

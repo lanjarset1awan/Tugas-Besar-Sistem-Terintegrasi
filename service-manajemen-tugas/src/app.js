@@ -63,8 +63,8 @@ function renderLandingHtml(configured) {
       margin: 0;
       min-height: 100vh;
       padding: 24px;
-      background: #fafafa;
-      color: #111111;
+      background: #0a0a0a;
+      color: #ededed;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 14px;
       line-height: 1.6;
@@ -75,36 +75,37 @@ function renderLandingHtml(configured) {
     .wrap {
       width: 100%;
       max-width: 720px;
-      background: #ffffff;
-      border: 1px solid #d4d4d4;
+      background: #121212;
+      border: 1px solid #2b2b2b;
       padding: 32px;
     }
     .status {
       display: inline-block;
       font-size: 12px;
       padding: 2px 8px;
-      border: 1px solid #111111;
+      border: 1px solid #444444;
+      color: #d4d4d4;
       margin-bottom: 12px;
     }
-    h1 { margin: 0 0 8px; font-size: 22px; font-weight: 600; }
-    p { margin: 0 0 20px; color: #444444; }
+    h1 { margin: 0 0 8px; font-size: 22px; font-weight: 600; color: #ffffff; }
+    p { margin: 0 0 20px; color: #a3a3a3; }
     table { width: 100%; border-collapse: collapse; margin: 20px 0 24px; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #dddddd; }
-    th { font-weight: 600; color: #111111; border-top: 1px solid #111111; border-bottom: 1px solid #111111; }
-    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; background: #f4f4f4; padding: 2px 5px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #262626; }
+    th { font-weight: 600; color: #ffffff; border-top: 1px solid #404040; border-bottom: 1px solid #404040; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; background: #1e1e1e; color: #e5e5e5; padding: 2px 5px; }
     .links { display: flex; flex-wrap: wrap; gap: 10px; }
     a.btn {
       text-decoration: none;
       padding: 8px 14px;
       font-size: 13px;
       font-weight: 500;
-      border: 1px solid #111111;
-      color: #111111;
-      background: #ffffff;
+      border: 1px solid #3a3a3a;
+      color: #ededed;
+      background: #181818;
     }
-    a.btn:hover { background: #f4f4f4; }
-    a.btn-primary { background: #111111; color: #ffffff; }
-    a.btn-primary:hover { background: #333333; }
+    a.btn:hover { background: #262626; }
+    a.btn-primary { background: #ededed; color: #0a0a0a; border-color: #ededed; }
+    a.btn-primary:hover { background: #d4d4d4; }
   </style>
 </head>
 <body>
