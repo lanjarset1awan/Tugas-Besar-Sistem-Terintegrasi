@@ -1,7 +1,13 @@
 # LAPORAN TUGAS BESAR SISTEM TERINTEGRASI (2026/2027 GANJIL)
 
-**Judul Proyek:**
-> **Integrasi Layanan Manajemen Tugas dan Penjadwalan Praktikum Mahasiswa Menggunakan Arsitektur REST API Berbasis Cloud dan Lokal**
+| Informasi Proyek | Detail |
+| :--- | :--- |
+| **Judul Proyek** | Integrasi Layanan Manajemen Tugas dan Penjadwalan Praktikum Mahasiswa Menggunakan Arsitektur REST API Berbasis Cloud dan Lokal |
+| **Anggota Kelompok** | 1. `[Isi Nama & NIM Anggota 1]`<br>2. `[Isi Nama & NIM Anggota 2]`<br>3. `[Isi Nama & NIM Anggota 3 (opsional)]` |
+| **Repository GitHub** | `https://github.com/lanjarset1awan/Tugas-Besar-Sistem-Terintegrasi` |
+| **URL Cloud Service (Vercel)** | `https://tugas-besar-sistem-terintegrasi.vercel.app` |
+| **URL Swagger Cloud** | `https://tugas-besar-sistem-terintegrasi.vercel.app/api-docs` |
+| **URL Service Lokal** | `http://localhost:3001` (Swagger: `http://localhost:3001/api-docs`) |
 
 ---
 
@@ -53,7 +59,7 @@ flowchart TB
 ```
 
 #### Pertimbangan Topologi Jaringan Hybrid
-Dalam arsitektur lokal-ke-cloud, Service Lokal selalu dapat menghubungi URL publik Vercel (`https://<domain>.vercel.app`) secara langsung tanpa memerlukan konfigurasi *port forwarding*. Sebaliknya, komunikasi dari Cloud ke Lokal hanya dapat dilakukan jika service lokal dipublikasikan melalui *tunnel* (misalnya `ngrok`). Untuk menjaga keandalan sistem tanpa ketergantungan tunnel, orkestrasi CRUD dipicu dari Service Lokal ke Cloud, sementara Service Cloud juga mendukung callback opsional ke `LOCAL_SERVICE_URL` apabila variabel tersebut diaktifkan.
+Dalam arsitektur lokal-ke-cloud, Service Lokal selalu dapat menghubungi URL publik Vercel (`https://tugas-besar-sistem-terintegrasi.vercel.app`) secara langsung tanpa memerlukan konfigurasi *port forwarding*. Sebaliknya, komunikasi dari Cloud ke Lokal hanya dapat dilakukan jika service lokal dipublikasikan melalui *tunnel* (misalnya `ngrok`). Untuk menjaga keandalan sistem tanpa ketergantungan tunnel, orkestrasi CRUD dipicu dari Service Lokal ke Cloud, sementara Service Cloud juga mendukung callback opsional ke `LOCAL_SERVICE_URL` apabila variabel tersebut diaktifkan.
 
 ### 2.2 Sequence Diagram Komunikasi HTTP REST API (`POST`, `GET`, `PUT`, `DELETE`)
 
@@ -131,6 +137,8 @@ erDiagram
         time jam_selesai
         varchar ruang_lab
         varchar asisten_lab
+        varchar kelas
+        int kuota
         enum status
         tinyint auto_create_tugas
         int deadline_tugas_hari
@@ -175,6 +183,7 @@ erDiagram
         varchar ruang_lab
         varchar asisten_lab
         varchar sumber
+        text catatan_mahasiswa
         timestamptz created_at
         timestamptz updated_at
     }
@@ -185,10 +194,12 @@ erDiagram
         varchar nim
         varchar nama_mahasiswa
         text link_berkas
+        text catatan
         varchar status_review
         numeric nilai
         text komentar_asisten
         timestamptz submitted_at
+        timestamptz updated_at
     }
 ```
 
@@ -242,13 +253,13 @@ Struktur direktori utama:
    - `SUPABASE_SERVICE_ROLE_KEY`: key `service_role` dari Supabase
    - `INTERNAL_API_KEY`: `rahasia-integrasi-praktikum-2026`
    - `REQUIRE_API_KEY`: `true`
-5. Klik **Deploy**. Setelah proses selesai, catat domain publik Vercel (misalnya `https://service-manajemen-tugas.vercel.app`).
-6. Uji endpoint cloud dengan mengakses `https://<domain-vercel>/health` dan `https://<domain-vercel>/api-docs`.
+5. Klik **Deploy**. Service Cloud berhasil di-deploy pada URL publik `https://tugas-besar-sistem-terintegrasi.vercel.app`.
+6. Uji endpoint cloud dengan mengakses `https://tugas-besar-sistem-terintegrasi.vercel.app/health` dan `https://tugas-besar-sistem-terintegrasi.vercel.app/api-docs`.
 
 ### 4.3 Menghubungkan Service Lokal ke Cloud Vercel
-Pada file `service-jadwal-praktikum/.env`, ubah variabel berikut:
+Pada file `service-jadwal-praktikum/.env`, atur variabel berikut:
 ```env
-CLOUD_SERVICE_URL=https://<domain-vercel>
+CLOUD_SERVICE_URL=https://tugas-besar-sistem-terintegrasi.vercel.app
 CLOUD_API_KEY=rahasia-integrasi-praktikum-2026
 ```
 Restart service lokal dan cek `http://localhost:3001/health` untuk memastikan status `local_database: "Connected"` dan `cloud_service.reachable: true`.
@@ -258,9 +269,9 @@ Restart service lokal dan cek `http://localhost:3001/health` untuk memastikan st
 ## BAB V. DOKUMENTASI API DAN PENGUJIAN (KRITERIA B.4)
 
 ### 5.1 Dokumentasi Interaktif Swagger (OpenAPI 3.0)
-Kedua service dilengkapi spesifikasi **OpenAPI 3.0.3** (`src/docs/openapi.json`) dan antarmuka interaktif **Swagger UI**:
+Kedua service dilengkapi spesifikasi **OpenAPI 3.0.3** (`src/docs/openapi.json`) dan antarmuka interaktif **Swagger UI** (mendukung toggle Mode Gelap / Mode Terang):
 - **Service 1 (Lokal)**: `http://localhost:3001/api-docs` (Spec JSON: `/api-docs.json`)
-- **Service 2 (Cloud Vercel)**: `https://<domain-vercel>/api-docs` (Spec JSON: `/api-docs.json`)
+- **Service 2 (Cloud Vercel)**: `https://tugas-besar-sistem-terintegrasi.vercel.app/api-docs` (Spec JSON: `/api-docs.json`)
 
 ### 5.2 Daftar Endpoint Utama
 
@@ -273,6 +284,8 @@ Kedua service dilengkapi spesifikasi **OpenAPI 3.0.3** (`src/docs/openapi.json`)
 - `PUT /api/jadwal/:id` — Update jadwal dan otomatis perbarui tugas di Cloud (`PUT`).
 - `DELETE /api/jadwal/:id` — Hapus jadwal dan otomatis hapus tugas terkait di Cloud (`DELETE`).
 - `POST /api/jadwal/:id/sync` & `POST /api/jadwal/sync-all` — Sinkronisasi manual / batch retry.
+- `PUT /api/jadwal/:id/webhook-tugas` — Penerima callback opsional pembaruan status tugas dari Cloud.
+- `GET /api/cloud/tugas` & `PUT /api/cloud/tugas/:tugasId` — Proxy dashboard lokal untuk melihat dan memperbarui status tugas Cloud dengan aman.
 - `GET /api/sync-logs` — Audit log seluruh komunikasi HTTP ke Cloud.
 
 #### B. Service Manajemen Tugas (Cloud — Vercel)
@@ -339,8 +352,12 @@ Kedua service dilengkapi spesifikasi **OpenAPI 3.0.3** (`src/docs/openapi.json`)
 }
 ```
 
-### 5.4 Pengujian dengan Postman
+### 5.4 Pengujian dengan Postman & Automated Test
 Koleksi pengujian lengkap tersedia pada file `Integrasi_Praktikum_Tugas.postman_collection.json` beserta environment `Integrasi_Praktikum_Tugas.postman_environment.json`. Pengujian mencakup validasi `201 Created`, `200 OK`, penyimpanan otomatis variabel `created_jadwal_id` dan `cloud_tugas_id`, pengujian `PUT`/`DELETE` tersinkronisasi, hingga pengumpulan tugas mahasiswa.
+
+Selain itu, masing-masing service dilengkapi pengujian otomatis menggunakan `node --test` (`tests/tugas.test.js` dan `tests/jadwal.test.js`) yang memverifikasi seluruh siklus `GET`, `POST`, `PUT`, `DELETE`, autentikasi `x-api-key`, serta mekanisme recovery sinkronisasi (`3/3` test lolos pada kedua service menggunakan mock database in-memory, serta terverifikasi terhubung langsung ke MySQL XAMPP dan deployment Vercel + Supabase).
+
+*(Catatan untuk lampiran dokumen Word/PDF: tambahkan screenshot tampilan Dashboard Lokal, Swagger UI, halaman Vercel, dan tabel Supabase/MySQL dari pengujian langsung sebagai bukti visual.)*
 
 ---
 
