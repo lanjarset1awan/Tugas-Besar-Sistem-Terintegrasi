@@ -29,7 +29,8 @@
         "type": "object",
         "required": ["kode_mk", "nama_mk", "judul_tugas", "deadline"],
         "properties": {
-          "jadwal_id": { "type": "integer", "nullable": true, "example": 13 },
+          "id": { "type": "string", "example": "LAPRAK-PPB-M6", "description": "Opsional; otomatis LAPRAK-<jadwal_id> atau prefiks kategori" },
+          "jadwal_id": { "type": "string", "nullable": true, "example": "PPB-M6" },
           "kode_mk": { "type": "string", "example": "PPB" },
           "nama_mk": { "type": "string", "example": "Praktikum Pemrograman Perangkat Bergerak" },
           "judul_tugas": { "type": "string", "example": "Laporan Praktikum Modul 6: React Native" },
@@ -86,7 +87,7 @@
           { "name": "status", "in": "query", "schema": { "type": "string" } },
           { "name": "kode_mk", "in": "query", "schema": { "type": "string" } },
           { "name": "sumber", "in": "query", "schema": { "type": "string", "enum": ["AUTO_JADWAL", "MANUAL"] } },
-          { "name": "jadwal_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "jadwal_id", "in": "query", "schema": { "type": "string", "example": "PROGDAS-M1" } },
           { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Cari judul/nama MK" }
         ],
         "responses": {
@@ -127,7 +128,7 @@
         "tags": ["Integrasi Jadwal"],
         "summary": "Ambil tugas berdasarkan ID jadwal praktikum lokal",
         "parameters": [
-          { "name": "jadwalId", "in": "path", "required": true, "schema": { "type": "integer" } }
+          { "name": "jadwalId", "in": "path", "required": true, "schema": { "type": "string", "example": "PROGDAS-M1" } }
         ],
         "responses": {
           "200": { "description": "Tugas ditemukan" },
@@ -139,7 +140,7 @@
         "summary": "Sinkronkan pembaruan tugas berdasarkan ID jadwal praktikum",
         "security": [{ "ApiKeyAuth": [] }],
         "parameters": [
-          { "name": "jadwalId", "in": "path", "required": true, "schema": { "type": "integer" } }
+          { "name": "jadwalId", "in": "path", "required": true, "schema": { "type": "string", "example": "PROGDAS-M1" } }
         ],
         "requestBody": {
           "required": true,
@@ -159,7 +160,7 @@
         "summary": "Hapus tugas otomatis saat jadwal praktikum lokal dihapus",
         "security": [{ "ApiKeyAuth": [] }],
         "parameters": [
-          { "name": "jadwalId", "in": "path", "required": true, "schema": { "type": "integer" } }
+          { "name": "jadwalId", "in": "path", "required": true, "schema": { "type": "string", "example": "PROGDAS-M1" } }
         ],
         "responses": {
           "200": { "description": "Tugas berhasil dihapus" },
@@ -172,7 +173,7 @@
         "tags": ["Tugas"],
         "summary": "Ambil detail tugas beserta daftar pengumpulan",
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "example": "LAPRAK-PROGDAS-M1" } }
         ],
         "responses": {
           "200": { "description": "Detail tugas" },
@@ -184,7 +185,7 @@
         "summary": "Perbarui status, prioritas, atau detail tugas",
         "security": [{ "ApiKeyAuth": [] }],
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "example": "LAPRAK-PROGDAS-M1" } }
         ],
         "requestBody": {
           "required": true,
@@ -200,10 +201,10 @@
       },
       "delete": {
         "tags": ["Tugas"],
-        "summary": "Hapus tugas berdasarkan UUID",
+        "summary": "Hapus tugas berdasarkan ID",
         "security": [{ "ApiKeyAuth": [] }],
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "example": "LAPRAK-PROGDAS-M1" } }
         ],
         "responses": {
           "200": { "description": "Tugas berhasil dihapus" }
@@ -215,7 +216,7 @@
         "tags": ["Pengumpulan"],
         "summary": "Lihat daftar mahasiswa yang sudah mengumpulkan tugas",
         "parameters": [
-          { "name": "tugasId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+          { "name": "tugasId", "in": "path", "required": true, "schema": { "type": "string", "example": "LAPRAK-PPB-M1" } }
         ],
         "responses": {
           "200": { "description": "Daftar pengumpulan tugas" }
@@ -226,7 +227,7 @@
         "summary": "Kumpulkan berkas/link tugas mahasiswa",
         "security": [{ "ApiKeyAuth": [] }],
         "parameters": [
-          { "name": "tugasId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+          { "name": "tugasId", "in": "path", "required": true, "schema": { "type": "string", "example": "LAPRAK-PPB-M1" } }
         ],
         "requestBody": {
           "required": true,
@@ -247,7 +248,7 @@
         "summary": "Beri nilai atau status review pada pengumpulan mahasiswa",
         "security": [{ "ApiKeyAuth": [] }],
         "parameters": [
-          { "name": "submissionId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+          { "name": "submissionId", "in": "path", "required": true, "schema": { "type": "string", "example": "KUMPUL-001" } }
         ],
         "requestBody": {
           "required": true,
@@ -273,7 +274,7 @@
         "summary": "Hapus data pengumpulan tugas",
         "security": [{ "ApiKeyAuth": [] }],
         "parameters": [
-          { "name": "submissionId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+          { "name": "submissionId", "in": "path", "required": true, "schema": { "type": "string", "example": "KUMPUL-001" } }
         ],
         "responses": {
           "200": { "description": "Data pengumpulan dihapus" }

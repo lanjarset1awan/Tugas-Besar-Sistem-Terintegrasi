@@ -19,7 +19,7 @@ async function listSyncLogs(req, res, next) {
     }
     if (jadwal_id) {
       conditions.push('jadwal_id = ?');
-      params.push(Number(jadwal_id));
+      params.push(String(jadwal_id).trim());
     }
 
     const whereClause =

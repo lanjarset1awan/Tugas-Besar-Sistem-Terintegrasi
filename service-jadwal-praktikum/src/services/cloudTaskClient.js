@@ -77,7 +77,7 @@ async function listCloudTasks(query = {}) {
 }
 
 async function getCloudTaskByJadwal(jadwalId) {
-  return executeRequest('GET', `/api/tugas/by-jadwal/${jadwalId}`);
+  return executeRequest('GET', `/api/tugas/by-jadwal/${encodeURIComponent(jadwalId)}`);
 }
 
 async function createCloudTask(payload) {
@@ -85,19 +85,19 @@ async function createCloudTask(payload) {
 }
 
 async function updateCloudTaskByJadwal(jadwalId, payload) {
-  return executeRequest('PUT', `/api/tugas/by-jadwal/${jadwalId}`, payload);
+  return executeRequest('PUT', `/api/tugas/by-jadwal/${encodeURIComponent(jadwalId)}`, payload);
 }
 
 async function updateCloudTaskById(cloudTugasId, payload) {
-  return executeRequest('PUT', `/api/tugas/${cloudTugasId}`, payload);
+  return executeRequest('PUT', `/api/tugas/${encodeURIComponent(cloudTugasId)}`, payload);
 }
 
 async function deleteCloudTaskByJadwal(jadwalId) {
-  return executeRequest('DELETE', `/api/tugas/by-jadwal/${jadwalId}`);
+  return executeRequest('DELETE', `/api/tugas/by-jadwal/${encodeURIComponent(jadwalId)}`);
 }
 
 async function deleteCloudTaskById(cloudTugasId) {
-  return executeRequest('DELETE', `/api/tugas/${cloudTugasId}`);
+  return executeRequest('DELETE', `/api/tugas/${encodeURIComponent(cloudTugasId)}`);
 }
 
 module.exports = {

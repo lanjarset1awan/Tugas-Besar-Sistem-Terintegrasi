@@ -22,6 +22,7 @@ function createInMemorySupabase() {
       this.table = table;
       this.operation = 'select';
       this.filters = [];
+      this.ilikeFilters = [];
       this.orFilter = null;
       this.payload = null;
       this.upsertConflict = null;
@@ -66,6 +67,15 @@ function createInMemorySupabase() {
       return this;
     }
 
+    ilike(field, pattern) {
+      const escaped = String(pattern || '')
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        .replace(/%/g, '.*');
+      const regex = new RegExp(`^${escaped}$`, 'i');
+      this.ilikeFilters.push((row) => regex.test(String(row[field] ?? '')));
+      return this;
+    }
+
     or(expr) {
       this.orFilter = expr;
       return this;
@@ -94,6 +104,7 @@ function createInMemorySupabase() {
 
     _matches(row) {
       if (!this.filters.every((fn) => fn(row))) return false;
+      if (!this.ilikeFilters.every((fn) => fn(row))) return false;
       if (this.orFilter) {
         const match = this.orFilter.match(/%([^%]+)%/);
         if (match) {
@@ -114,7 +125,7 @@ function createInMemorySupabase() {
 
       if (this.operation === 'insert') {
         const created = {
-          id: crypto.randomUUID(),
+          id: this.payload.id || `TGS-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
           created_at: now,
           updated_at: now,
           ...this.payload,
@@ -141,7 +152,7 @@ function createInMemorySupabase() {
           return { data: this.singleMode ? rec : [rec], error: null };
         }
         const created = {
-          id: crypto.randomUUID(),
+          id: this.payload.id || `KUMPUL-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
           created_at: now,
           updated_at: now,
           ...this.payload,
@@ -286,18 +297,19 @@ describe('Service Manajemen Tugas (Cloud REST API)', () => {
         'x-api-key': 'test-secret-key',
       },
       body: JSON.stringify({
-        jadwal_id: 77,
-        kode_mk: 'IF301',
-        nama_mk: 'Sistem Terintegrasi',
-        judul_tugas: 'Laporan Modul 4: REST API Cloud & Lokal',
-        deadline: '2026-12-20T23:59:59+07:00',
+        jadwal_id: 'PROGDAS-M4',
+        kode_mk: 'PROGDAS',
+        nama_mk: 'Praktikum Pemrograman Dasar',
+        judul_tugas: 'Laporan Praktikum Modul 4: Function dan Method',
+        deadline: '2026-10-05T23:59:59+07:00',
         sumber: 'AUTO_JADWAL',
       }),
     });
     assert.equal(createRes.status, 201);
     const created = await createRes.json();
     const tugasId = created.data.id;
-    assert.equal(created.data.jadwal_id, 77);
+    assert.equal(tugasId, 'LAPRAK-PROGDAS-M4');
+    assert.equal(created.data.jadwal_id, 'PROGDAS-M4');
 
     // 2. Duplicate POST AUTO_JADWAL untuk jadwal_id sama mengembalikan 409
     const dupRes = await fetch(`${baseUrl}/api/tugas`, {
@@ -307,37 +319,37 @@ describe('Service Manajemen Tugas (Cloud REST API)', () => {
         'x-api-key': 'test-secret-key',
       },
       body: JSON.stringify({
-        jadwal_id: 77,
-        kode_mk: 'IF301',
-        nama_mk: 'Sistem Terintegrasi',
+        jadwal_id: 'PROGDAS-M4',
+        kode_mk: 'PROGDAS',
+        nama_mk: 'Praktikum Pemrograman Dasar',
         judul_tugas: 'Duplikat',
-        deadline: '2026-12-20T23:59:59+07:00',
+        deadline: '2026-10-05T23:59:59+07:00',
         sumber: 'AUTO_JADWAL',
       }),
     });
     assert.equal(dupRes.status, 409);
 
     // 3. GET by jadwalId
-    const byJadwalRes = await fetch(`${baseUrl}/api/tugas/by-jadwal/77`);
+    const byJadwalRes = await fetch(`${baseUrl}/api/tugas/by-jadwal/PROGDAS-M4`);
     assert.equal(byJadwalRes.status, 200);
     const byJadwalJson = await byJadwalRes.json();
     assert.equal(byJadwalJson.primary_task.id, tugasId);
 
     // 4. PUT sinkronisasi by jadwalId
-    const syncPutRes = await fetch(`${baseUrl}/api/tugas/by-jadwal/77`, {
+    const syncPutRes = await fetch(`${baseUrl}/api/tugas/by-jadwal/PROGDAS-M4`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': 'test-secret-key',
       },
       body: JSON.stringify({
-        judul_tugas: 'Laporan Modul 4 (Updated)',
-        ruang_lab: 'Lab Terpadu 2',
+        judul_tugas: 'Laporan Praktikum Modul 4 (Updated)',
+        ruang_lab: 'Lab. Rekayasa Perangkat Lunak',
       }),
     });
     assert.equal(syncPutRes.status, 200);
     const syncPutJson = await syncPutRes.json();
-    assert.equal(syncPutJson.data.judul_tugas, 'Laporan Modul 4 (Updated)');
+    assert.equal(syncPutJson.data.judul_tugas, 'Laporan Praktikum Modul 4 (Updated)');
 
     // 5. POST pengumpulan tugas mahasiswa
     const submitRes = await fetch(`${baseUrl}/api/tugas/${tugasId}/pengumpulan`, {
@@ -347,14 +359,15 @@ describe('Service Manajemen Tugas (Cloud REST API)', () => {
         'x-api-key': 'test-secret-key',
       },
       body: JSON.stringify({
-        nim: '220102099',
-        nama_mahasiswa: 'Budi Santoso',
-        link_berkas: 'https://github.com/budi/tugas-4',
+        nim: '21120124130076',
+        nama_mahasiswa: 'Amanda Lalita Tri Gunawan',
+        link_berkas: 'https://github.com/amanda/progdas-m4',
       }),
     });
     assert.equal(submitRes.status, 201);
     const submitJson = await submitRes.json();
     const submissionId = submitJson.data.id;
+    assert.match(submissionId, /^KUMPUL-/);
 
     // 6. PUT review penilaian pengumpulan
     const reviewRes = await fetch(`${baseUrl}/api/pengumpulan/${submissionId}`, {
@@ -381,13 +394,13 @@ describe('Service Manajemen Tugas (Cloud REST API)', () => {
     assert.equal(statJson.data.total_pengumpulan, 1);
 
     // 8. DELETE by jadwalId
-    const delRes = await fetch(`${baseUrl}/api/tugas/by-jadwal/77`, {
+    const delRes = await fetch(`${baseUrl}/api/tugas/by-jadwal/PROGDAS-M4`, {
       method: 'DELETE',
       headers: { 'x-api-key': 'test-secret-key' },
     });
     assert.equal(delRes.status, 200);
 
-    const afterDelRes = await fetch(`${baseUrl}/api/tugas/by-jadwal/77`);
+    const afterDelRes = await fetch(`${baseUrl}/api/tugas/by-jadwal/PROGDAS-M4`);
     assert.equal(afterDelRes.status, 404);
   });
 });

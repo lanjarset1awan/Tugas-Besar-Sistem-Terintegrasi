@@ -21,6 +21,17 @@ const INDO_DAYS = [
   'Jumat',
   'Sabtu',
 ];
+const JADWAL_ID_REGEX = /^[A-Za-z0-9][A-Za-z0-9_-]{1,39}$/;
+
+function isValidJadwalId(val) {
+  const trimmed = String(val || '').trim();
+  return (
+    trimmed.length >= 2 &&
+    trimmed.length <= 40 &&
+    JADWAL_ID_REGEX.test(trimmed) &&
+    trimmed.toLowerCase() !== 'sync-all'
+  );
+}
 
 function inferHariFromDate(dateStr) {
   const date = new Date(`${dateStr}T00:00:00Z`);
@@ -119,7 +130,7 @@ async function fetchFullJadwalById(db, id) {
   return rows[0] || null;
 }
 
-async function resolveMataKuliahId(db, body) {
+async function resolveMataKuliah(db, body) {
   if (body.mata_kuliah_id) {
     const id = Number(body.mata_kuliah_id);
     const [rows] = await db.query('SELECT * FROM mata_kuliah WHERE id = ?', [
@@ -132,7 +143,7 @@ async function resolveMataKuliahId(db, body) {
       err.statusCode = 400;
       throw err;
     }
-    return rows[0].id;
+    return rows[0];
   }
 
   if (body.kode_mk && body.nama_mk) {
@@ -142,7 +153,7 @@ async function resolveMataKuliahId(db, body) {
       [kode]
     );
     if (existing.length > 0) {
-      return existing[0].id;
+      return existing[0];
     }
 
     const [inserted] = await db.query(
@@ -156,7 +167,11 @@ async function resolveMataKuliahId(db, body) {
         String(body.dosen_pengampu || 'Tim Dosen Praktikum').trim(),
       ]
     );
-    return inserted.insertId;
+    return {
+      id: inserted.insertId,
+      kode_mk: kode,
+      nama_mk: String(body.nama_mk).trim(),
+    };
   }
 
   const err = new Error(
@@ -164,6 +179,42 @@ async function resolveMataKuliahId(db, body) {
   );
   err.statusCode = 400;
   throw err;
+}
+
+async function generateJadwalId(db, kodeMk, modulKe, customId) {
+  if (customId !== undefined && customId !== null && String(customId).trim() !== '') {
+    const cleaned = String(customId).trim().toUpperCase();
+    const [exists] = await db.query(
+      'SELECT id FROM jadwal_praktikum WHERE id = ?',
+      [cleaned]
+    );
+    if (exists.length > 0) {
+      const err = new Error(`Jadwal praktikum dengan ID ${cleaned} sudah ada.`);
+      err.statusCode = 409;
+      throw err;
+    }
+    return cleaned;
+  }
+
+  const safeKode = String(kodeMk || 'JADWAL')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]+/g, '-')
+    .replace(/^-|-$/g, '') || 'JADWAL';
+  const baseId = `${safeKode}-M${Number(modulKe)}`;
+  const [rows] = await db.query(
+    'SELECT id FROM jadwal_praktikum WHERE id = ? OR id LIKE ?',
+    [baseId, `${baseId}-%`]
+  );
+  const used = new Set((rows || []).map((r) => String(r.id).toUpperCase()));
+  if (!used.has(baseId)) {
+    return baseId;
+  }
+  let suffix = 2;
+  while (used.has(`${baseId}-${suffix}`)) {
+    suffix += 1;
+  }
+  return `${baseId}-${suffix}`;
 }
 
 async function listJadwal(req, res, next) {
@@ -227,11 +278,11 @@ async function listJadwal(req, res, next) {
       if (cloudRes.ok && Array.isArray(cloudRes.data?.data)) {
         const taskMap = new Map();
         for (const t of cloudRes.data.data) {
-          if (t.jadwal_id) taskMap.set(Number(t.jadwal_id), t);
+          if (t.jadwal_id) taskMap.set(String(t.jadwal_id), t);
         }
         data = rows.map((row) => ({
           ...row,
-          tugas_cloud: taskMap.get(Number(row.id)) || null,
+          tugas_cloud: taskMap.get(String(row.id)) || null,
         }));
       }
 
@@ -258,11 +309,11 @@ async function listJadwal(req, res, next) {
 
 async function getJadwalById(req, res, next) {
   try {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = String(req.params.id || '').trim();
+    if (!isValidJadwalId(id)) {
       return res.status(400).json({
         success: false,
-        message: 'ID jadwal harus berupa bilangan bulat positif.',
+        message: 'Format ID jadwal tidak valid (contoh: PROGDAS-M1, ELDAS-M1, PPB-M1).',
       });
     }
 
@@ -397,6 +448,17 @@ async function createJadwal(req, res, next) {
     } = req.body;
 
     const errors = [];
+    if (
+      req.body.id !== undefined &&
+      req.body.id !== null &&
+      String(req.body.id).trim() !== '' &&
+      !isValidJadwalId(req.body.id)
+    ) {
+      errors.push('id jadwal harus alfanumerik dengan "-" atau "_" (2-40 karakter)');
+    }
+    if (!Number.isInteger(Number(modul_ke)) || Number(modul_ke) <= 0) {
+      errors.push('modul_ke harus berupa bilangan bulat positif');
+    }
     if (!judul_pertemuan || String(judul_pertemuan).trim() === '') {
       errors.push('judul_pertemuan wajib diisi');
     }
@@ -427,20 +489,27 @@ async function createJadwal(req, res, next) {
     }
 
     const db = getDbPool();
-    const mataKuliahId = await resolveMataKuliahId(db, req.body);
+    const mataKuliah = await resolveMataKuliah(db, req.body);
+    const jadwalId = await generateJadwalId(
+      db,
+      mataKuliah.kode_mk,
+      modul_ke,
+      req.body.id
+    );
     const shouldAutoCreate =
       auto_create_tugas !== false &&
       auto_create_tugas !== 0 &&
       auto_create_tugas !== 'false';
 
-    const [insertRes] = await db.query(
+    await db.query(
       `INSERT INTO jadwal_praktikum (
-        mata_kuliah_id, modul_ke, judul_pertemuan, topik, hari,
+        id, mata_kuliah_id, modul_ke, judul_pertemuan, topik, hari,
         tanggal_praktikum, jam_mulai, jam_selesai, ruang_lab, asisten_lab,
         kelas, kuota, status, auto_create_tugas, deadline_tugas_hari, sync_status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        mataKuliahId,
+        jadwalId,
+        mataKuliah.id,
         Number(modul_ke),
         String(judul_pertemuan).trim(),
         topik ? String(topik).trim() : null,
@@ -459,7 +528,7 @@ async function createJadwal(req, res, next) {
       ]
     );
 
-    let jadwal = await fetchFullJadwalById(db, insertRes.insertId);
+    let jadwal = await fetchFullJadwalById(db, jadwalId);
     let integrasiCloud = {
       synced: false,
       action: 'SKIPPED',
@@ -468,7 +537,7 @@ async function createJadwal(req, res, next) {
 
     if (shouldAutoCreate) {
       integrasiCloud = await syncJadwalToCloud(db, jadwal, req.body);
-      jadwal = await fetchFullJadwalById(db, insertRes.insertId);
+      jadwal = await fetchFullJadwalById(db, jadwalId);
     }
 
     return res.status(201).json({
@@ -486,11 +555,11 @@ async function createJadwal(req, res, next) {
 
 async function updateJadwal(req, res, next) {
   try {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = String(req.params.id || '').trim();
+    if (!isValidJadwalId(id)) {
       return res.status(400).json({
         success: false,
-        message: 'ID jadwal harus berupa bilangan bulat positif.',
+        message: 'Format ID jadwal tidak valid (contoh: PROGDAS-M1, ELDAS-M1, PPB-M1).',
       });
     }
 
@@ -624,11 +693,11 @@ async function updateJadwal(req, res, next) {
 
 async function deleteJadwal(req, res, next) {
   try {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = String(req.params.id || '').trim();
+    if (!isValidJadwalId(id)) {
       return res.status(400).json({
         success: false,
-        message: 'ID jadwal harus berupa bilangan bulat positif.',
+        message: 'Format ID jadwal tidak valid (contoh: PROGDAS-M1, ELDAS-M1, PPB-M1).',
       });
     }
 
@@ -681,11 +750,11 @@ async function deleteJadwal(req, res, next) {
 
 async function retrySyncJadwal(req, res, next) {
   try {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = String(req.params.id || '').trim();
+    if (!isValidJadwalId(id)) {
       return res.status(400).json({
         success: false,
-        message: 'ID jadwal harus berupa bilangan bulat positif.',
+        message: 'Format ID jadwal tidak valid (contoh: PROGDAS-M1, ELDAS-M1, PPB-M1).',
       });
     }
 
@@ -792,7 +861,13 @@ async function receiveWebhookTugas(req, res, next) {
       });
     }
 
-    const id = Number(req.params.id);
+    const id = String(req.params.id || '').trim();
+    if (!isValidJadwalId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Format ID jadwal tidak valid.',
+      });
+    }
     const { cloud_tugas_id, status_tugas } = req.body;
     const db = getDbPool();
 

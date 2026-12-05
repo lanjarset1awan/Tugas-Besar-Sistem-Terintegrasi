@@ -21,8 +21,71 @@ const VALID_STATUS = [
 ];
 const VALID_SUMBER = ['AUTO_JADWAL', 'MANUAL'];
 
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const TASK_ID_REGEX = /^[A-Za-z0-9][A-Za-z0-9._-]{1,59}$/;
+const JADWAL_ID_REGEX = /^[A-Za-z0-9][A-Za-z0-9_-]{1,39}$/;
+
+function isValidTaskId(val) {
+  const trimmed = String(val || '').trim();
+  return (
+    TASK_ID_REGEX.test(trimmed) &&
+    !['statistik', 'by-jadwal'].includes(trimmed.toLowerCase())
+  );
+}
+
+function isValidJadwalId(val) {
+  const trimmed = String(val || '').trim();
+  return JADWAL_ID_REGEX.test(trimmed);
+}
+
+function sanitizeCode(raw, fallback = 'TUGAS') {
+  return (
+    String(raw || fallback)
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]+/g, '-')
+      .replace(/^-|-$/g, '') || fallback
+  );
+}
+
+async function generateTaskId(supabase, body, sumber, parsedJadwalId) {
+  if (body.id !== undefined && body.id !== null && String(body.id).trim() !== '') {
+    return String(body.id).trim().toUpperCase();
+  }
+
+  if (sumber === 'AUTO_JADWAL' && parsedJadwalId) {
+    const cleanJadwal = parsedJadwalId.trim();
+    return cleanJadwal.toUpperCase().startsWith('LAPRAK-')
+      ? cleanJadwal
+      : `LAPRAK-${cleanJadwal}`;
+  }
+
+  const kodeClean = sanitizeCode(body.kode_mk, 'TUGAS');
+  const prefixMap = {
+    PRE_LAB: `TP-${kodeClean}`,
+    PROJECT: `TA-${kodeClean}`,
+    POST_LAB: `POSTLAB-${kodeClean}`,
+    LAPORAN_PRAKTIKUM: `LAPRAK-${kodeClean}`,
+    TUGAS_TAMBAHAN: `TUGAS-${kodeClean}`,
+  };
+  const prefix = prefixMap[body.kategori] || `TUGAS-${kodeClean}`;
+
+  const { data: existingRows } = await supabase
+    .from('tugas_praktikum')
+    .select('id')
+    .ilike('id', `${prefix}%`);
+
+  const used = new Set((existingRows || []).map((r) => String(r.id).toUpperCase()));
+  if (body.modul_ke && Number.isInteger(Number(body.modul_ke)) && Number(body.modul_ke) > 0) {
+    const modCandidate = `${prefix}-M${Number(body.modul_ke)}`;
+    if (!used.has(modCandidate)) return modCandidate;
+  }
+
+  let seq = 1;
+  while (used.has(`${prefix}-${seq}`)) {
+    seq += 1;
+  }
+  return `${prefix}-${seq}`;
+}
 
 function enrichTaskMetadata(task) {
   if (!task) return task;
@@ -83,11 +146,20 @@ function validateTaskPayload(body, isUpdate = false) {
     errors.push(`sumber harus salah satu dari: ${VALID_SUMBER.join(', ')}`);
   }
   if (
+    body.id !== undefined &&
+    body.id !== null &&
+    String(body.id).trim() !== '' &&
+    !isValidTaskId(body.id)
+  ) {
+    errors.push('id tugas harus alfanumerik dengan "-" atau "_" (2-60 karakter)');
+  }
+  if (
     body.jadwal_id !== undefined &&
     body.jadwal_id !== null &&
-    (!Number.isInteger(Number(body.jadwal_id)) || Number(body.jadwal_id) <= 0)
+    String(body.jadwal_id).trim() !== '' &&
+    !isValidJadwalId(body.jadwal_id)
   ) {
-    errors.push('jadwal_id harus berupa bilangan bulat positif');
+    errors.push('jadwal_id harus alfanumerik dengan "-" atau "_" (contoh: PROGDAS-M1)');
   }
 
   return errors;
@@ -123,7 +195,7 @@ async function listTugas(req, res, next) {
     if (kategori) query = query.eq('kategori', kategori);
     if (sumber) query = query.eq('sumber', sumber);
     if (jadwal_id !== undefined && jadwal_id !== '') {
-      query = query.eq('jadwal_id', Number(jadwal_id));
+      query = query.eq('jadwal_id', String(jadwal_id).trim());
     }
     if (q) {
       const sanitized = String(q).replace(/[,%()]/g, ' ').trim();
@@ -229,11 +301,11 @@ async function getStatistik(req, res, next) {
 
 async function getTugasById(req, res, next) {
   try {
-    const { id } = req.params;
-    if (!UUID_REGEX.test(id)) {
+    const id = String(req.params.id || '').trim();
+    if (!isValidTaskId(id)) {
       return res.status(400).json({
         success: false,
-        message: 'Format ID tugas harus berupa UUID yang valid.',
+        message: 'Format ID tugas tidak valid (contoh: LAPRAK-PROGDAS-M1).',
       });
     }
 
@@ -282,11 +354,11 @@ async function getTugasById(req, res, next) {
 
 async function getTugasByJadwalId(req, res, next) {
   try {
-    const jadwalId = Number(req.params.jadwalId);
-    if (!Number.isInteger(jadwalId) || jadwalId <= 0) {
+    const jadwalId = String(req.params.jadwalId || '').trim();
+    if (!isValidJadwalId(jadwalId)) {
       return res.status(400).json({
         success: false,
-        message: 'jadwalId harus berupa bilangan bulat positif.',
+        message: 'Format jadwalId tidak valid (contoh: PROGDAS-M1, ELDAS-M1, PPB-M1).',
       });
     }
 
@@ -340,8 +412,10 @@ async function createTugas(req, res, next) {
     const supabase = getSupabaseClient();
     const sumber = req.body.sumber || (req.body.jadwal_id ? 'AUTO_JADWAL' : 'MANUAL');
     const parsedJadwalId =
-      req.body.jadwal_id !== undefined && req.body.jadwal_id !== null
-        ? Number(req.body.jadwal_id)
+      req.body.jadwal_id !== undefined &&
+      req.body.jadwal_id !== null &&
+      String(req.body.jadwal_id).trim() !== ''
+        ? String(req.body.jadwal_id).trim()
         : null;
 
     if (sumber === 'AUTO_JADWAL' && parsedJadwalId) {
@@ -361,7 +435,10 @@ async function createTugas(req, res, next) {
       }
     }
 
+    const taskId = await generateTaskId(supabase, req.body, sumber, parsedJadwalId);
+
     const newRecord = {
+      id: taskId,
       jadwal_id: parsedJadwalId,
       kode_mk: String(req.body.kode_mk).trim(),
       nama_mk: String(req.body.nama_mk).trim(),
@@ -434,11 +511,11 @@ function buildUpdateFields(body) {
 
 async function updateTugas(req, res, next) {
   try {
-    const { id } = req.params;
-    if (!UUID_REGEX.test(id)) {
+    const id = String(req.params.id || '').trim();
+    if (!isValidTaskId(id)) {
       return res.status(400).json({
         success: false,
-        message: 'Format ID tugas harus berupa UUID yang valid.',
+        message: 'Format ID tugas tidak valid (contoh: LAPRAK-PROGDAS-M1).',
       });
     }
 
@@ -500,11 +577,11 @@ async function updateTugas(req, res, next) {
 
 async function updateTugasByJadwalId(req, res, next) {
   try {
-    const jadwalId = Number(req.params.jadwalId);
-    if (!Number.isInteger(jadwalId) || jadwalId <= 0) {
+    const jadwalId = String(req.params.jadwalId || '').trim();
+    if (!isValidJadwalId(jadwalId)) {
       return res.status(400).json({
         success: false,
-        message: 'jadwalId harus berupa bilangan bulat positif.',
+        message: 'Format jadwalId tidak valid (contoh: PROGDAS-M1, ELDAS-M1, PPB-M1).',
       });
     }
 
@@ -557,11 +634,11 @@ async function updateTugasByJadwalId(req, res, next) {
 
 async function deleteTugas(req, res, next) {
   try {
-    const { id } = req.params;
-    if (!UUID_REGEX.test(id)) {
+    const id = String(req.params.id || '').trim();
+    if (!isValidTaskId(id)) {
       return res.status(400).json({
         success: false,
-        message: 'Format ID tugas harus berupa UUID yang valid.',
+        message: 'Format ID tugas tidak valid (contoh: LAPRAK-PROGDAS-M1).',
       });
     }
 
@@ -596,11 +673,11 @@ async function deleteTugas(req, res, next) {
 
 async function deleteTugasByJadwalId(req, res, next) {
   try {
-    const jadwalId = Number(req.params.jadwalId);
-    if (!Number.isInteger(jadwalId) || jadwalId <= 0) {
+    const jadwalId = String(req.params.jadwalId || '').trim();
+    if (!isValidJadwalId(jadwalId)) {
       return res.status(400).json({
         success: false,
-        message: 'jadwalId harus berupa bilangan bulat positif.',
+        message: 'Format jadwalId tidak valid (contoh: PROGDAS-M1, ELDAS-M1, PPB-M1).',
       });
     }
 

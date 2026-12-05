@@ -12,17 +12,16 @@ function createInMemoryMysqlPool() {
     mata_kuliah: [
       {
         id: 1,
-        kode_mk: 'IF301',
-        nama_mk: 'Sistem Terintegrasi',
-        sks: 3,
-        semester: 5,
-        dosen_pengampu: 'Dr. Hendra Kusuma, M.Kom',
+        kode_mk: 'PROGDAS',
+        nama_mk: 'Praktikum Pemrograman Dasar',
+        sks: 1,
+        semester: 1,
+        dosen_pengampu: 'Rinta Kridalukmana, S.Kom., M.T., Ph.D.',
       },
     ],
     jadwal_praktikum: [],
     log_sinkronisasi: [],
   };
-  let nextJadwalId = 1;
   let nextMkId = 2;
   let nextLogId = 1;
 
@@ -60,38 +59,48 @@ function createInMemoryMysqlPool() {
         return [{ insertId: created.id }];
       }
 
+      if (normalized.startsWith('SELECT id FROM jadwal_praktikum WHERE id = ? OR id LIKE ?')) {
+        const base = String(params[0]);
+        const prefix = base + '-';
+        return [tables.jadwal_praktikum.filter((j) => j.id === base || String(j.id).startsWith(prefix)).map((j) => ({ id: j.id }))];
+      }
+
+      if (normalized.startsWith('SELECT id FROM jadwal_praktikum WHERE id = ?')) {
+        return [tables.jadwal_praktikum.filter((j) => String(j.id) === String(params[0])).map((j) => ({ id: j.id }))];
+      }
+
       if (normalized.startsWith('INSERT INTO jadwal_praktikum')) {
         const created = {
-          id: nextJadwalId++,
-          mata_kuliah_id: params[0],
-          modul_ke: params[1],
-          judul_pertemuan: params[2],
-          topik: params[3],
-          hari: params[4],
-          tanggal_praktikum: params[5],
-          jam_mulai: params[6],
-          jam_selesai: params[7],
-          ruang_lab: params[8],
-          asisten_lab: params[9],
-          kelas: params[10],
-          kuota: params[11],
-          status: params[12],
-          auto_create_tugas: params[13],
-          deadline_tugas_hari: params[14],
+          id: params[0],
+          mata_kuliah_id: params[1],
+          modul_ke: params[2],
+          judul_pertemuan: params[3],
+          topik: params[4],
+          hari: params[5],
+          tanggal_praktikum: params[6],
+          jam_mulai: params[7],
+          jam_selesai: params[8],
+          ruang_lab: params[9],
+          asisten_lab: params[10],
+          kelas: params[11],
+          kuota: params[12],
+          status: params[13],
+          auto_create_tugas: params[14],
+          deadline_tugas_hari: params[15],
           cloud_tugas_id: null,
           cloud_tugas_status: null,
-          sync_status: params[15],
+          sync_status: params[16],
           last_sync_at: null,
         };
         tables.jadwal_praktikum.push(created);
-        return [{ insertId: created.id }];
+        return [{ insertId: 0, affectedRows: 1 }];
       }
 
       if (
         normalized.includes('FROM jadwal_praktikum j INNER JOIN mata_kuliah m') &&
         normalized.includes('WHERE j.id = ?')
       ) {
-        const j = tables.jadwal_praktikum.find((x) => x.id === Number(params[0]));
+        const j = tables.jadwal_praktikum.find((x) => String(x.id) === String(params[0]));
         if (!j) return [[]];
         const m = tables.mata_kuliah.find((x) => x.id === j.mata_kuliah_id);
         return [[{ ...j, ...{ kode_mk: m.kode_mk, nama_mk: m.nama_mk, sks: m.sks, semester: m.semester, dosen_pengampu: m.dosen_pengampu } }]];
@@ -118,7 +127,7 @@ function createInMemoryMysqlPool() {
       }
 
       if (normalized.startsWith('UPDATE jadwal_praktikum SET cloud_tugas_id = ?, cloud_tugas_status = ?, sync_status = \'SYNCED\'')) {
-        const row = tables.jadwal_praktikum.find((x) => x.id === Number(params[2]));
+        const row = tables.jadwal_praktikum.find((x) => String(x.id) === String(params[2]));
         if (row) {
           row.cloud_tugas_id = params[0];
           row.cloud_tugas_status = params[1];
@@ -129,14 +138,14 @@ function createInMemoryMysqlPool() {
       }
 
       if (normalized.startsWith("UPDATE jadwal_praktikum SET sync_status = 'FAILED'")) {
-        const row = tables.jadwal_praktikum.find((x) => x.id === Number(params[0]));
+        const row = tables.jadwal_praktikum.find((x) => String(x.id) === String(params[0]));
         if (row) row.sync_status = 'FAILED';
         return [{ affectedRows: row ? 1 : 0 }];
       }
 
       if (normalized.startsWith('UPDATE jadwal_praktikum SET')) {
-        const id = Number(params[params.length - 1]);
-        const row = tables.jadwal_praktikum.find((x) => x.id === id);
+        const id = String(params[params.length - 1]);
+        const row = tables.jadwal_praktikum.find((x) => String(x.id) === id);
         if (!row) return [{ affectedRows: 0 }];
         const setPart = normalized
           .replace(/^UPDATE jadwal_praktikum SET /, '')
@@ -149,12 +158,12 @@ function createInMemoryMysqlPool() {
       }
 
       if (normalized.startsWith('DELETE FROM jadwal_praktikum WHERE id = ?')) {
-        const id = Number(params[0]);
-        const idx = tables.jadwal_praktikum.findIndex((x) => x.id === id);
+        const id = String(params[0]);
+        const idx = tables.jadwal_praktikum.findIndex((x) => String(x.id) === id);
         if (idx >= 0) {
           tables.jadwal_praktikum.splice(idx, 1);
           tables.log_sinkronisasi.forEach((l) => {
-            if (l.jadwal_id === id) l.jadwal_id = null;
+            if (String(l.jadwal_id) === id) l.jadwal_id = null;
           });
           return [{ affectedRows: 1 }];
         }
@@ -211,8 +220,8 @@ function createFakeCloudServer() {
       }
 
       if (req.method === 'GET' && req.url.startsWith('/api/tugas/by-jadwal/')) {
-        const jadwalId = Number(req.url.split('/').pop());
-        const matched = cloudTasks.filter((t) => t.jadwal_id === jadwalId);
+        const jadwalId = decodeURIComponent(req.url.split('/').pop());
+        const matched = cloudTasks.filter((t) => String(t.jadwal_id) === jadwalId);
         if (matched.length === 0) {
           res.statusCode = 404;
           res.end(JSON.stringify({ success: false, message: 'Not found' }));
@@ -238,8 +247,11 @@ function createFakeCloudServer() {
       const parsed = body ? JSON.parse(body) : {};
 
       if (req.method === 'POST' && req.url === '/api/tugas') {
+        const taskId = parsed.jadwal_id
+          ? `LAPRAK-${parsed.jadwal_id}`
+          : `TGS-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
         const created = {
-          id: crypto.randomUUID(),
+          id: taskId,
           status: 'BELUM_DIKERJAKAN',
           ...parsed,
         };
@@ -250,8 +262,8 @@ function createFakeCloudServer() {
       }
 
       if (req.method === 'PUT' && req.url.startsWith('/api/tugas/by-jadwal/')) {
-        const jadwalId = Number(req.url.split('/').pop());
-        const task = cloudTasks.find((t) => t.jadwal_id === jadwalId);
+        const jadwalId = decodeURIComponent(req.url.split('/').pop());
+        const task = cloudTasks.find((t) => String(t.jadwal_id) === jadwalId);
         if (!task) {
           res.statusCode = 404;
           res.end(JSON.stringify({ success: false, message: 'Not found' }));
@@ -264,8 +276,8 @@ function createFakeCloudServer() {
       }
 
       if (req.method === 'DELETE' && req.url.startsWith('/api/tugas/by-jadwal/')) {
-        const jadwalId = Number(req.url.split('/').pop());
-        const idx = cloudTasks.findIndex((t) => t.jadwal_id === jadwalId);
+        const jadwalId = decodeURIComponent(req.url.split('/').pop());
+        const idx = cloudTasks.findIndex((t) => String(t.jadwal_id) === jadwalId);
         if (idx < 0) {
           res.statusCode = 404;
           res.end(JSON.stringify({ success: false, message: 'Not found' }));
@@ -353,10 +365,12 @@ describe('Service Jadwal Praktikum (Lokal MySQL + Integrasi Cloud REST API)', ()
     });
     assert.equal(createRes.status, 201);
     const created = await createRes.json();
+    assert.equal(created.data.id, 'PROGDAS-M4');
+    assert.equal(created.data.cloud_tugas_id, 'LAPRAK-PROGDAS-M4');
     assert.equal(created.integrasi_cloud.synced, true);
     assert.equal(created.data.sync_status, 'SYNCED');
     assert.equal(fakeCloud.cloudTasks.length, 1);
-    assert.equal(fakeCloud.cloudTasks[0].jadwal_id, created.data.id);
+    assert.equal(fakeCloud.cloudTasks[0].jadwal_id, 'PROGDAS-M4');
 
     const jadwalId = created.data.id;
 

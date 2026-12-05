@@ -29,9 +29,11 @@ Agar implementasi sistem merepresentasikan kebutuhan nyata di Departemen Teknik 
 
 | Kode MK | Nama Praktikum & Lokasi Lab | Dosen Pengampu & Koordinator Asisten | Jumlah Modul & Jadwal | Aturan Tugas & Batas ACC Laporan |
 | :--- | :--- | :--- | :--- | :--- |
-| `ELDAS` | Praktikum Elektronika Dasar<br>`Ruang Dexlite R.408 (Lab. Sistem Tertanam dan Robotika)` | Dosen: Erwin Adriono, S.T., M.T.<br>Koord: Wan Azka Khairi Muhammad | 7 Modul (`2026-09-05` s.d. `2026-10-31`)<br>6 Shift (Sabtu/Minggu) | Batas ACC laporan **9 hari** (`deadline_tugas_hari = 9`) + Tugas Pendahuluan (PDF) |
-| `PPB` | Praktikum Pemrograman Perangkat Bergerak<br>`Lab. Rekayasa Perangkat Lunak` | Dosen: Eko Didik Widianto, S.T., M.T.<br>Koord: Rafael Ardiansyah | 6 Modul (`2026-09-05` s.d. `2026-10-24`)<br>6 Shift (Sabtu/Minggu) | Batas ACC laporan **9 hari** (`deadline_tugas_hari = 9`) + Tugas Akhir PPB |
-| `PROGDAS` | Praktikum Pemrograman Dasar<br>`Lab. Rekayasa Perangkat Lunak` | Dosen: Rinta Kridalukmana, S.Kom., M.T., Ph.D. & Ilmam Fauzi Hashbil Alim, S.T., M.Kom.<br>Koord: Fransiskus F. Sinaga | 8 Modul (`2026-09-04` s.d. `2026-11-06`)<br>8 Shift (Jumat/Sabtu) | Batas ACC laporan **10 hari** (`deadline_tugas_hari = 10`) + Makalah & Video Tugas Akhir |
+| `ELDAS` | Praktikum Elektronika Dasar<br>`Lab. Sistem Tertanam dan Robotika` | Dosen: Erwin Adriono, S.T., M.T.<br>Koord: Wan Azka Khairi Muhammad | 7 Modul (`2026-09-05` s.d. `2026-10-31`)<br>6 Shift (Sabtu/Minggu)<br>ID Jadwal: `ELDAS-M1` s.d. `ELDAS-M7` | Batas ACC laporan **9 hari** (`deadline_tugas_hari = 9`) + Tugas Pendahuluan (`TP-ELDAS-M7`) |
+| `PPB` | Praktikum Pemrograman Perangkat Bergerak<br>`Lab. Rekayasa Perangkat Lunak` | Dosen: Eko Didik Widianto, S.T., M.T.<br>Koord: Rafael Ardiansyah | 6 Modul (`2026-09-05` s.d. `2026-10-24`)<br>6 Shift (Sabtu/Minggu)<br>ID Jadwal: `PPB-M1` s.d. `PPB-M6` | Batas ACC laporan **9 hari** (`deadline_tugas_hari = 9`) + Tugas Akhir (`TA-PPB`) |
+| `PROGDAS` | Praktikum Pemrograman Dasar<br>`Lab. Rekayasa Perangkat Lunak` | Dosen: Rinta Kridalukmana, S.Kom., M.T., Ph.D. & Ilmam Fauzi Hashbil Alim, S.T., M.Kom.<br>Koord: Fransiskus F. Sinaga | 8 Modul (`2026-09-04` s.d. `2026-11-06`)<br>8 Shift (Jumat/Sabtu)<br>ID Jadwal: `PROGDAS-M1` s.d. `PROGDAS-M8` | Batas ACC laporan **10 hari** (`deadline_tugas_hari = 10`) + Makalah & Video (`TA-PROGDAS`) |
+
+Untuk memudahkan akses API dan pembacaan antarmuka, ID jadwal memakai pola `<KODE_MK>-M<MODUL>` (`ELDAS-M1`, `PPB-M1`, `PROGDAS-M1`), ID tugas otomatis memakai pola `LAPRAK-<KODE_MK>-M<MODUL>` (`LAPRAK-ELDAS-M1`, `LAPRAK-PPB-M1`, `LAPRAK-PROGDAS-M1`), tugas manual memakai `TP-ELDAS-M7`/`TA-PPB`/`TA-PROGDAS`, dan pengumpulan tugas memakai `KUMPUL-001` dst.
 
 ---
 
@@ -84,7 +86,7 @@ sequenceDiagram
     S1->>S1: INSERT INTO jadwal_praktikum (status SYNC PENDING)
     S1->>S2: POST /api/tugas (Header x-api-key, sumber AUTO_JADWAL)
     S2->>DB2: INSERT INTO tugas_praktikum
-    DB2-->>S2: Return tugas UUID
+    DB2-->>S2: Return tugas ID (LAPRAK-...)
     S2-->>S1: HTTP 201 Created + data tugas
     S1->>S1: UPDATE cloud_tugas_id, sync_status SYNCED + INSERT log_sinkronisasi
     S1-->>User: HTTP 201 Created (jadwal + integrasi_cloud)
@@ -135,7 +137,7 @@ erDiagram
     }
 
     JADWAL_PRAKTIKUM {
-        int id PK
+        varchar id PK
         int mata_kuliah_id FK
         int modul_ke
         varchar judul_pertemuan
@@ -159,7 +161,7 @@ erDiagram
 
     LOG_SINKRONISASI {
         int id PK
-        int jadwal_id FK
+        varchar jadwal_id FK
         enum http_method
         varchar target_url
         longtext request_payload
@@ -178,8 +180,8 @@ erDiagram
     TUGAS_PRAKTIKUM ||--o{ PENGUMPULAN_TUGAS : menerima
 
     TUGAS_PRAKTIKUM {
-        uuid id PK
-        int jadwal_id
+        varchar id PK
+        varchar jadwal_id
         varchar kode_mk
         varchar nama_mk
         varchar judul_tugas
@@ -198,8 +200,8 @@ erDiagram
     }
 
     PENGUMPULAN_TUGAS {
-        uuid id PK
-        uuid tugas_id FK
+        varchar id PK
+        varchar tugas_id FK
         varchar nim
         varchar nama_mahasiswa
         text link_berkas
@@ -250,7 +252,7 @@ Struktur direktori utama:
 ### 4.1 Persiapan Database Supabase
 1. Buat project baru pada dashboard [Supabase](https://supabase.com/).
 2. Masuk ke **SQL Editor** dan jalankan seluruh skrip `service-manajemen-tugas/database/schema_supabase.sql`.
-3. Skrip ini otomatis membuat tabel `tugas_praktikum`, tabel `pengumpulan_tugas`, *partial unique index* `idx_tugas_auto_jadwal_unique`, *trigger* `updated_at`, view `v_ringkasan_tugas`, serta data awal (*seed*) sesuai 3 SOP Praktikum 2026 untuk jadwal ID `1` s.d. `21` ditambah `3` tugas tambahan (`PRE_LAB` / `PROJECT`) dan `2` sampel pengumpulan tugas.
+3. Skrip ini otomatis membuat tabel `tugas_praktikum`, tabel `pengumpulan_tugas`, *partial unique index* `idx_tugas_auto_jadwal_unique`, *trigger* `updated_at`, view `v_ringkasan_tugas`, serta data awal (*seed*) sesuai 3 SOP Praktikum 2026 untuk jadwal `ELDAS-M1` s.d. `PROGDAS-M8` (21 tugas `LAPRAK-*`) ditambah `3` tugas tambahan (`TP-ELDAS-M7`, `TA-PPB`, `TA-PROGDAS`) dan `2` sampel pengumpulan (`KUMPUL-001`, `KUMPUL-002`).
 4. Salin **Project URL** dan **service_role secret key** dari menu **Project Settings -> API**.
 
 ### 4.2 Deployment Service ke Vercel
@@ -336,13 +338,13 @@ Kedua service dilengkapi spesifikasi **OpenAPI 3.0.3** (`src/docs/openapi.json`)
   "success": true,
   "message": "Jadwal praktikum berhasil dibuat di MySQL lokal dan tugas otomatis berhasil dibuat di Cloud Supabase!",
   "data": {
-    "id": 22,
+    "id": "PPB-M6",
     "mata_kuliah_id": 2,
     "kode_mk": "PPB",
     "nama_mk": "Praktikum Pemrograman Perangkat Bergerak",
     "modul_ke": 6,
     "judul_pertemuan": "React Native",
-    "cloud_tugas_id": "a9b1c2d3-...",
+    "cloud_tugas_id": "LAPRAK-PPB-M6",
     "sync_status": "SYNCED"
   },
   "integrasi_cloud": {
@@ -351,8 +353,8 @@ Kedua service dilengkapi spesifikasi **OpenAPI 3.0.3** (`src/docs/openapi.json`)
     "status": 201,
     "latency_ms": 185,
     "tugas": {
-      "id": "a9b1c2d3-...",
-      "jadwal_id": 22,
+      "id": "LAPRAK-PPB-M6",
+      "jadwal_id": "PPB-M6",
       "judul_tugas": "Laporan Praktikum Modul 6: React Native",
       "sumber": "AUTO_JADWAL",
       "status": "BELUM_DIKERJAKAN"

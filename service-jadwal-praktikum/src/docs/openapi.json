@@ -17,6 +17,7 @@
         "type": "object",
         "required": ["judul_pertemuan", "tanggal_praktikum", "jam_mulai", "jam_selesai", "ruang_lab", "asisten_lab"],
         "properties": {
+          "id": { "type": "string", "example": "PPB-M6-2", "description": "Opsional; otomatis digenerate sebagai <KODE_MK>-M<MODUL>" },
           "mata_kuliah_id": { "type": "integer", "example": 2 },
           "kode_mk": { "type": "string", "example": "PPB", "description": "Alternatif jika tidak mengisi mata_kuliah_id" },
           "nama_mk": { "type": "string", "example": "Praktikum Pemrograman Perangkat Bergerak" },
@@ -105,7 +106,7 @@
         "tags": ["Jadwal Praktikum"],
         "summary": "Ambil detail jadwal lokal + fetch real-time status tugas dari Cloud (GET)",
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "example": "PROGDAS-M1" } },
           { "name": "include_tugas", "in": "query", "schema": { "type": "boolean", "default": true } }
         ],
         "responses": { "200": { "description": "Detail gabungan MySQL + Cloud Supabase" } }
@@ -114,7 +115,7 @@
         "tags": ["Jadwal Praktikum"],
         "summary": "Ubah jadwal lokal & otomatis sinkronkan perubahan tugas ke Cloud (PUT)",
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "example": "PROGDAS-M1" } }
         ],
         "requestBody": {
           "required": true,
@@ -126,7 +127,7 @@
         "tags": ["Jadwal Praktikum"],
         "summary": "Hapus jadwal lokal & otomatis hapus tugas terkait di Cloud (DELETE)",
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "example": "PROGDAS-M1" } },
           { "name": "keep_tugas", "in": "query", "schema": { "type": "boolean", "default": false } }
         ],
         "responses": { "200": { "description": "Jadwal dan tugas Cloud dihapus" } }
@@ -137,7 +138,7 @@
         "tags": ["Integrasi Cloud"],
         "summary": "Sinkronisasi ulang manual 1 jadwal ke Cloud Service",
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "example": "PROGDAS-M1" } }
         ],
         "responses": { "200": { "description": "Berhasil disinkronkan" } }
       }

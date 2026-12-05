@@ -1,16 +1,16 @@
+const crypto = require('node:crypto');
 const { getSupabaseClient } = require('../config/supabase');
 
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ID_REGEX = /^[A-Za-z0-9][A-Za-z0-9._-]{1,59}$/;
 const VALID_REVIEW_STATUS = ['MENUNGGU', 'DITERIMA', 'REVISI'];
 
 async function listPengumpulanByTugas(req, res, next) {
   try {
-    const { tugasId } = req.params;
-    if (!UUID_REGEX.test(tugasId)) {
+    const tugasId = String(req.params.tugasId || '').trim();
+    if (!ID_REGEX.test(tugasId)) {
       return res.status(400).json({
         success: false,
-        message: 'Format tugasId harus berupa UUID yang valid.',
+        message: 'Format tugasId tidak valid (contoh: LAPRAK-PROGDAS-M1).',
       });
     }
 
@@ -40,11 +40,11 @@ async function listPengumpulanByTugas(req, res, next) {
 
 async function submitPengumpulan(req, res, next) {
   try {
-    const { tugasId } = req.params;
-    if (!UUID_REGEX.test(tugasId)) {
+    const tugasId = String(req.params.tugasId || '').trim();
+    if (!ID_REGEX.test(tugasId)) {
       return res.status(400).json({
         success: false,
-        message: 'Format tugasId harus berupa UUID yang valid.',
+        message: 'Format tugasId tidak valid (contoh: LAPRAK-PROGDAS-M1).',
       });
     }
 
@@ -86,9 +86,22 @@ async function submitPengumpulan(req, res, next) {
       });
     }
 
+    const cleanNim = String(nim).trim();
+    const { data: existingSub } = await supabase
+      .from('pengumpulan_tugas')
+      .select('id')
+      .eq('tugas_id', tugasId)
+      .eq('nim', cleanNim)
+      .maybeSingle();
+
+    const submissionId =
+      existingSub?.id ||
+      `KUMPUL-${cleanNim.slice(-4)}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+
     const payload = {
+      id: submissionId,
       tugas_id: tugasId,
-      nim: String(nim).trim(),
+      nim: cleanNim,
       nama_mahasiswa: String(nama_mahasiswa).trim(),
       link_berkas: String(link_berkas).trim(),
       catatan: catatan ? String(catatan).trim() : null,
@@ -128,11 +141,11 @@ async function submitPengumpulan(req, res, next) {
 
 async function reviewPengumpulan(req, res, next) {
   try {
-    const { submissionId } = req.params;
-    if (!UUID_REGEX.test(submissionId)) {
+    const submissionId = String(req.params.submissionId || '').trim();
+    if (!ID_REGEX.test(submissionId)) {
       return res.status(400).json({
         success: false,
-        message: 'Format submissionId harus berupa UUID yang valid.',
+        message: 'Format submissionId tidak valid (contoh: KUMPUL-001).',
       });
     }
 
@@ -204,11 +217,11 @@ async function reviewPengumpulan(req, res, next) {
 
 async function deletePengumpulan(req, res, next) {
   try {
-    const { submissionId } = req.params;
-    if (!UUID_REGEX.test(submissionId)) {
+    const submissionId = String(req.params.submissionId || '').trim();
+    if (!ID_REGEX.test(submissionId)) {
       return res.status(400).json({
         success: false,
-        message: 'Format submissionId harus berupa UUID yang valid.',
+        message: 'Format submissionId tidak valid (contoh: KUMPUL-001).',
       });
     }
 

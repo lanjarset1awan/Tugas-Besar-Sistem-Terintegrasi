@@ -263,7 +263,7 @@
           <div class="row-2">
             <div>
               <label for="ruang_lab">Ruang Lab</label>
-              <input type="text" id="ruang_lab" value="Ruang Dexlite R.408 (Lab. Sistem Tertanam dan Robotika)" required />
+              <input type="text" id="ruang_lab" value="Lab. Sistem Tertanam dan Robotika" required />
             </div>
             <div>
               <label for="asisten_lab">Asisten Lab</label>
@@ -457,7 +457,7 @@
       const defaults = {
         ELDAS: {
           days: 9,
-          lab: 'Ruang Dexlite R.408 (Lab. Sistem Tertanam dan Robotika)',
+          lab: 'Lab. Sistem Tertanam dan Robotika',
           start: '09:00',
           end: '10:30',
           asisten: 'Erghy Refasya Daniella Putra, Lanjar Setiawan'
@@ -512,7 +512,7 @@
                   (${escapeHtml(String(j.jam_mulai).slice(0,5))} - ${escapeHtml(String(j.jam_selesai).slice(0,5))})
                 </div>
                 <div class="item-meta">Lab: ${escapeHtml(j.ruang_lab)} &bull; Asisten: ${escapeHtml(j.asisten_lab)}</div>
-                <div class="item-meta">Batas ACC: H+${escapeHtml(j.deadline_tugas_hari)} &bull; Cloud ID: <code>${escapeHtml(j.cloud_tugas_id || '-')}</code></div>
+                <div class="item-meta">Jadwal ID: <code>${escapeHtml(j.id)}</code> &bull; Batas ACC: H+${escapeHtml(j.deadline_tugas_hari)} &bull; Cloud ID: <code>${escapeHtml(j.cloud_tugas_id || '-')}</code></div>
               </div>
               <div style="display:flex; flex-direction:column; align-items:end; gap:4px;">
                 <span class="badge ${badgeClass(j.sync_status)}">Sync: ${escapeHtml(j.sync_status)}</span>
@@ -520,10 +520,10 @@
               </div>
             </div>
             <div class="item-actions">
-              <button type="button" class="secondary" onclick="inspectJadwal(${j.id})">GET Detail + Cloud</button>
-              <button type="button" class="secondary" onclick="startEdit(${j.id})">Edit (PUT)</button>
-              <button type="button" class="success" onclick="syncOne(${j.id})">Sync Ulang</button>
-              <button type="button" class="danger" onclick="deleteJadwal(${j.id})">Hapus (DELETE)</button>
+              <button type="button" class="secondary" onclick="inspectJadwal('${escapeHtml(j.id)}')">GET Detail + Cloud</button>
+              <button type="button" class="secondary" onclick="startEdit('${escapeHtml(j.id)}')">Edit (PUT)</button>
+              <button type="button" class="success" onclick="syncOne('${escapeHtml(j.id)}')">Sync Ulang</button>
+              <button type="button" class="danger" onclick="deleteJadwal('${escapeHtml(j.id)}')">Hapus (DELETE)</button>
             </div>
           </div>
         `).join('');
@@ -554,7 +554,8 @@
             <div class="item-top">
               <div>
                 <div class="item-title">${escapeHtml(t.judul_tugas)}</div>
-                <div class="item-meta">[${escapeHtml(t.kode_mk)}] ${escapeHtml(t.nama_mk)} &bull; Jadwal ID: ${escapeHtml(t.jadwal_id ?? 'Manual')}</div>
+                <div class="item-meta">ID Tugas: <code>${escapeHtml(t.id)}</code> &bull; Jadwal ID: <code>${escapeHtml(t.jadwal_id ?? 'Manual')}</code></div>
+                <div class="item-meta">[${escapeHtml(t.kode_mk)}] ${escapeHtml(t.nama_mk)}</div>
                 <div class="item-meta">Deadline: ${escapeHtml(new Date(t.deadline).toLocaleString('id-ID'))}</div>
                 <div class="item-meta">Lab: ${escapeHtml(t.ruang_lab || '-')}</div>
               </div>
@@ -608,10 +609,10 @@
     }
 
     function startEdit(id) {
-      const item = state.jadwals.find(j => j.id === id);
+      const item = state.jadwals.find(j => String(j.id) === String(id));
       if (!item) return;
       document.getElementById('edit-id').value = item.id;
-      document.getElementById('form-title').textContent = `Edit Jadwal #${item.id}`;
+      document.getElementById('form-title').textContent = `Edit Jadwal (${item.id})`;
       document.getElementById('btn-submit').textContent = 'Simpan Perubahan & Sync (PUT)';
       document.getElementById('btn-reset-form').style.display = 'inline-block';
 
@@ -704,7 +705,7 @@
     }
 
     async function deleteJadwal(id) {
-      if (!confirm(`Hapus jadwal #${id} dari MySQL lokal sekaligus tugas otomatisnya di Cloud Supabase?`)) return;
+      if (!confirm(`Hapus jadwal ${id} dari MySQL lokal sekaligus tugas otomatisnya di Cloud Supabase?`)) return;
       const res = await fetch(`/api/jadwal/${id}`, { method: 'DELETE' });
       const json = await res.json();
       showToast(json.message, !res.ok);
