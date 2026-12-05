@@ -47,6 +47,12 @@ function createInMemoryMysqlPool() {
       }
 
       if (normalized.startsWith('INSERT INTO mata_kuliah')) {
+        const dup = tables.mata_kuliah.find((m) => m.kode_mk === params[0]);
+        if (dup) {
+          const err = new Error(`Duplicate entry '${params[0]}' for key 'uq_mata_kuliah_kode'`);
+          err.code = 'ER_DUP_ENTRY';
+          throw err;
+        }
         const created = {
           id: nextMkId++,
           kode_mk: params[0],
@@ -57,6 +63,34 @@ function createInMemoryMysqlPool() {
         };
         tables.mata_kuliah.push(created);
         return [{ insertId: created.id }];
+      }
+
+      if (normalized.startsWith('UPDATE mata_kuliah SET')) {
+        const id = Number(params[params.length - 1]);
+        const row = tables.mata_kuliah.find((m) => m.id === id);
+        if (!row) return [{ affectedRows: 0 }];
+        const setPart = normalized
+          .replace(/^UPDATE mata_kuliah SET /, '')
+          .replace(/ WHERE id = \?$/, '');
+        const cols = setPart.split(',').map((s) => s.split('=')[0].trim());
+        cols.forEach((col, idx) => {
+          row[col] = params[idx];
+        });
+        return [{ affectedRows: 1 }];
+      }
+
+      if (normalized.startsWith('SELECT COUNT(*) AS total FROM jadwal_praktikum WHERE mata_kuliah_id = ?')) {
+        const total = tables.jadwal_praktikum.filter((j) => j.mata_kuliah_id === Number(params[0])).length;
+        return [[{ total }]];
+      }
+
+      if (normalized.startsWith('DELETE FROM mata_kuliah WHERE id = ?')) {
+        const idx = tables.mata_kuliah.findIndex((m) => m.id === Number(params[0]));
+        if (idx >= 0) {
+          tables.mata_kuliah.splice(idx, 1);
+          return [{ affectedRows: 1 }];
+        }
+        return [{ affectedRows: 0 }];
       }
 
       if (normalized.startsWith('SELECT id FROM jadwal_praktikum WHERE id = ? OR id LIKE ?')) {
@@ -447,5 +481,47 @@ describe('Service Jadwal Praktikum (Lokal MySQL + Integrasi Cloud REST API)', ()
     const retried = await retryRes.json();
     assert.equal(retried.data.sync_status, 'SYNCED');
     assert.equal(fakeCloud.cloudTasks.length, 1);
+  });
+
+  it('mendukung tambah, edit, duplikat 409, dan hapus mata kuliah melalui /api/mata-kuliah', async () => {
+    const createMk = await fetch(`${localBaseUrl}/api/mata-kuliah`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kode_mk: 'SISTEM_TERTANAM',
+        nama_mk: 'Praktikum Sistem Tertanam',
+        sks: 1,
+        semester: 5,
+        dosen_pengampu: 'Erwin Adriono, S.T., M.T.',
+      }),
+    });
+    assert.equal(createMk.status, 201);
+    const createdMk = await createMk.json();
+    assert.equal(createdMk.data.kode_mk, 'SISTEM_TERTANAM');
+
+    const dupMk = await fetch(`${localBaseUrl}/api/mata-kuliah`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kode_mk: 'SISTEM_TERTANAM',
+        nama_mk: 'Duplikat',
+        dosen_pengampu: 'Dosen',
+      }),
+    });
+    assert.equal(dupMk.status, 409);
+
+    const updateMk = await fetch(`${localBaseUrl}/api/mata-kuliah/${createdMk.data.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sks: 2 }),
+    });
+    assert.equal(updateMk.status, 200);
+    const updatedMk = await updateMk.json();
+    assert.equal(updatedMk.data.sks, 2);
+
+    const delMk = await fetch(`${localBaseUrl}/api/mata-kuliah/${createdMk.data.id}`, {
+      method: 'DELETE',
+    });
+    assert.equal(delMk.status, 200);
   });
 });

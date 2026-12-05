@@ -126,6 +126,13 @@
     }
     input:focus, select:focus, textarea:focus { outline: 1px solid #737373; border-color: #737373; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+    .tab-btn { background: var(--sec-bg); border: 1px solid var(--sec-border); color: var(--text); padding: 7px 10px; font-size: 12px; font-weight: 500; cursor: pointer; }
+    .tab-btn.active { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); }
+    .label-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; margin-bottom: 4px; }
+    .label-row label { margin: 0; }
+    .link-btn { background: transparent; border: none; color: var(--text); text-decoration: underline; font-size: 11px; padding: 0; cursor: pointer; font-weight: 500; }
+    .link-btn:hover { background: transparent; opacity: 0.75; }
 
     button {
       cursor: pointer;
@@ -209,93 +216,149 @@
 
   <main>
     <div class="grid-top">
-      <!-- Form Buat/Edit Jadwal -->
+      <!-- Panel Kiri: Buat/Edit Jadwal & Kelola Mata Kuliah -->
       <section class="card">
-        <div class="card-header">
-          <h2 id="form-title">Buat Jadwal Praktikum Baru</h2>
-          <button type="button" class="secondary" id="btn-reset-form" style="display:none">Batal Edit</button>
+        <div class="tabs">
+          <button type="button" id="tab-jadwal" class="tab-btn active" onclick="switchFormTab('jadwal')">Buat Jadwal</button>
+          <button type="button" id="tab-mk" class="tab-btn" onclick="switchFormTab('mk')">+ Tambah / Kelola MK</button>
         </div>
-        <p class="sub">Saat jadwal dibuat/diubah, service lokal otomatis memanggil <code>POST/PUT</code> ke Cloud Service untuk mengelola tugas di Supabase.</p>
-        <form id="jadwal-form">
-          <input type="hidden" id="edit-id" value="" />
-          <label for="mata_kuliah_id">Mata Kuliah Praktikum</label>
-          <select id="mata_kuliah_id" required></select>
 
-          <div class="row-2">
-            <div>
-              <label for="modul_ke">Modul Ke</label>
-              <input type="number" id="modul_ke" min="1" value="7" required />
+        <div id="panel-jadwal">
+          <div class="card-header">
+            <h2 id="form-title">Buat Jadwal Praktikum Baru</h2>
+            <button type="button" class="secondary" id="btn-reset-form" style="display:none">Batal Edit</button>
+          </div>
+          <p class="sub">Saat jadwal dibuat/diubah, service lokal otomatis memanggil <code>POST/PUT</code> ke Cloud Service untuk mengelola tugas di Supabase.</p>
+          <form id="jadwal-form">
+            <input type="hidden" id="edit-id" value="" />
+            <div class="label-row">
+              <label for="mata_kuliah_id">Mata Kuliah Praktikum</label>
+              <button type="button" class="link-btn" onclick="switchFormTab('mk')">+ Tambah MK baru</button>
             </div>
-            <div>
-              <label for="kelas">Shift / Kelas</label>
-              <input type="text" id="kelas" value="Shift 1" required />
+            <select id="mata_kuliah_id" required>
+              <option value="">Memuat mata kuliah...</option>
+            </select>
+
+            <div class="row-2">
+              <div>
+                <label for="modul_ke">Modul Ke</label>
+                <input type="number" id="modul_ke" min="1" placeholder="Misal: 1" required />
+              </div>
+              <div>
+                <label for="kelas">Shift / Kelas</label>
+                <input type="text" id="kelas" placeholder="Misal: Shift 1" required />
+              </div>
+            </div>
+
+            <label for="judul_pertemuan">Judul Pertemuan</label>
+            <input type="text" id="judul_pertemuan" placeholder="Misal: Praktikum Susulan Relay &amp; Half-Adder" required />
+
+            <label for="topik">Topik Pembahasan</label>
+            <textarea id="topik" rows="2" placeholder="Deskripsi materi sesuai SOP praktikum..."></textarea>
+
+            <div class="row-2">
+              <div>
+                <label for="tanggal_praktikum">Tanggal Praktikum</label>
+                <input type="date" id="tanggal_praktikum" required />
+              </div>
+              <div>
+                <label for="deadline_tugas_hari">Batas ACC Laporan (+Hari SOP)</label>
+                <input type="number" id="deadline_tugas_hari" min="1" placeholder="9 / 10 hari" required />
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div>
+                <label for="jam_mulai">Jam Mulai</label>
+                <input type="time" id="jam_mulai" required />
+              </div>
+              <div>
+                <label for="jam_selesai">Jam Selesai</label>
+                <input type="time" id="jam_selesai" required />
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div>
+                <label for="ruang_lab">Ruang Lab</label>
+                <input type="text" id="ruang_lab" placeholder="Pilih MK atau ketik nama lab" required />
+              </div>
+              <div>
+                <label for="asisten_lab">Asisten Lab</label>
+                <input type="text" id="asisten_lab" placeholder="Nama asisten praktikum" required />
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div>
+                <label for="status">Status Jadwal</label>
+                <select id="status">
+                  <option value="TERJADWAL">TERJADWAL</option>
+                  <option value="BERLANGSUNG">BERLANGSUNG</option>
+                  <option value="SELESAI">SELESAI</option>
+                  <option value="DIBATALKAN">DIBATALKAN</option>
+                </select>
+              </div>
+              <div>
+                <label for="prioritas_tugas">Prioritas Tugas Auto</label>
+                <select id="prioritas_tugas">
+                  <option value="SEDANG">SEDANG</option>
+                  <option value="TINGGI">TINGGI</option>
+                  <option value="MENDESAK">MENDESAK</option>
+                  <option value="RENDAH">RENDAH</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="margin-top: 14px; display: flex; gap: 8px;">
+              <button type="submit" id="btn-submit" style="flex: 1;">Simpan Jadwal &amp; Auto-Create Tugas</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="panel-mk" style="display:none;">
+          <div class="card-header">
+            <h2 id="mk-form-title">Tambah Mata Kuliah Baru</h2>
+            <button type="button" class="secondary" id="btn-reset-mk" style="display:none">Batal Edit</button>
+          </div>
+          <p class="sub">Kelola master mata kuliah praktikum pada MySQL lokal (<code>POST/PUT/DELETE /api/mata-kuliah</code>).</p>
+          <form id="mk-form">
+            <input type="hidden" id="mk-edit-id" value="" />
+            <label for="mk_kode">Kode Mata Kuliah</label>
+            <input type="text" id="mk_kode" placeholder="Misal: SISTEM_TERTANAM" required />
+
+            <label for="mk_nama">Nama Mata Kuliah</label>
+            <input type="text" id="mk_nama" placeholder="Misal: Praktikum Sistem Tertanam" required />
+
+            <label for="mk_dosen">Dosen Pengampu</label>
+            <input type="text" id="mk_dosen" placeholder="Misal: Erwin Adriono, S.T., M.T." required />
+
+            <div class="row-2">
+              <div>
+                <label for="mk_sks">SKS</label>
+                <input type="number" id="mk_sks" min="1" max="6" placeholder="1" value="1" required />
+              </div>
+              <div>
+                <label for="mk_semester">Semester</label>
+                <input type="number" id="mk_semester" min="1" max="8" placeholder="5" value="5" required />
+              </div>
+            </div>
+
+            <div style="margin-top: 14px; display: flex; gap: 8px;">
+              <button type="submit" id="btn-submit-mk" style="flex: 1;">Simpan Mata Kuliah</button>
+            </div>
+          </form>
+
+          <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--row-border);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong style="font-size:13px;">Daftar Mata Kuliah (MySQL)</strong>
+              <button type="button" class="secondary" onclick="loadMataKuliah()" style="padding:4px 8px;">Refresh</button>
+            </div>
+            <div id="mk-list" class="item-list" style="max-height: 240px;">
+              <div class="sub">Memuat daftar mata kuliah...</div>
             </div>
           </div>
-
-          <label for="judul_pertemuan">Judul Pertemuan</label>
-          <input type="text" id="judul_pertemuan" placeholder="Misal: Praktikum Susulan Relay &amp; Half-Adder" required />
-
-          <label for="topik">Topik Pembahasan</label>
-          <textarea id="topik" rows="2" placeholder="Deskripsi materi sesuai SOP praktikum..."></textarea>
-
-          <div class="row-2">
-            <div>
-              <label for="tanggal_praktikum">Tanggal Praktikum</label>
-              <input type="date" id="tanggal_praktikum" required />
-            </div>
-            <div>
-              <label for="deadline_tugas_hari">Batas ACC Laporan (+Hari SOP)</label>
-              <input type="number" id="deadline_tugas_hari" min="1" value="9" required />
-            </div>
-          </div>
-
-          <div class="row-2">
-            <div>
-              <label for="jam_mulai">Jam Mulai</label>
-              <input type="time" id="jam_mulai" value="09:00" required />
-            </div>
-            <div>
-              <label for="jam_selesai">Jam Selesai</label>
-              <input type="time" id="jam_selesai" value="10:30" required />
-            </div>
-          </div>
-
-          <div class="row-2">
-            <div>
-              <label for="ruang_lab">Ruang Lab</label>
-              <input type="text" id="ruang_lab" value="Lab. Sistem Tertanam dan Robotika" required />
-            </div>
-            <div>
-              <label for="asisten_lab">Asisten Lab</label>
-              <input type="text" id="asisten_lab" value="Erghy Refasya Daniella Putra, Lanjar Setiawan" required />
-            </div>
-          </div>
-
-          <div class="row-2">
-            <div>
-              <label for="status">Status Jadwal</label>
-              <select id="status">
-                <option value="TERJADWAL">TERJADWAL</option>
-                <option value="BERLANGSUNG">BERLANGSUNG</option>
-                <option value="SELESAI">SELESAI</option>
-                <option value="DIBATALKAN">DIBATALKAN</option>
-              </select>
-            </div>
-            <div>
-              <label for="prioritas_tugas">Prioritas Tugas Auto</label>
-              <select id="prioritas_tugas">
-                <option value="SEDANG">SEDANG</option>
-                <option value="TINGGI">TINGGI</option>
-                <option value="MENDESAK">MENDESAK</option>
-                <option value="RENDAH">RENDAH</option>
-              </select>
-            </div>
-          </div>
-
-          <div style="margin-top: 14px; display: flex; gap: 8px;">
-            <button type="submit" id="btn-submit" style="flex: 1;">Simpan Jadwal &amp; Auto-Create Tugas</button>
-          </div>
-        </form>
+        </div>
       </section>
 
       <!-- Dual Panel: Jadwal Lokal & Tugas Cloud -->
@@ -434,24 +497,98 @@
       }
     }
 
-    async function loadMataKuliah() {
+    function switchFormTab(tab) {
+      const isJadwal = tab === 'jadwal';
+      document.getElementById('panel-jadwal').style.display = isJadwal ? 'block' : 'none';
+      document.getElementById('panel-mk').style.display = isJadwal ? 'none' : 'block';
+      document.getElementById('tab-jadwal').classList.toggle('active', isJadwal);
+      document.getElementById('tab-mk').classList.toggle('active', !isJadwal);
+    }
+
+    function renderFilterDropdowns() {
+      ['filter-jadwal-mk', 'filter-tugas-mk'].forEach((elId) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML =
+          '<option value="">Semua MK</option>' +
+          state.mataKuliah
+            .map((mk) => `<option value="${escapeHtml(mk.kode_mk)}">${escapeHtml(mk.kode_mk)}</option>`)
+            .join('');
+        if (state.mataKuliah.some((mk) => mk.kode_mk === prev)) {
+          el.value = prev;
+        }
+      });
+    }
+
+    function renderMataKuliahList() {
+      const list = document.getElementById('mk-list');
+      if (!list) return;
+      if (state.mataKuliah.length === 0) {
+        list.innerHTML = '<div class="sub">Belum ada mata kuliah atau MySQL lokal belum terhubung.</div>';
+        return;
+      }
+      list.innerHTML = state.mataKuliah.map((mk) => `
+        <div class="item">
+          <div class="item-top">
+            <div>
+              <div class="item-title">[${escapeHtml(mk.kode_mk)}] ${escapeHtml(mk.nama_mk)}</div>
+              <div class="item-meta">SKS: ${escapeHtml(mk.sks)} &bull; Semester: ${escapeHtml(mk.semester)}</div>
+              <div class="item-meta">Dosen: ${escapeHtml(mk.dosen_pengampu)}</div>
+            </div>
+          </div>
+          <div class="item-actions">
+            <button type="button" class="secondary" onclick="useMkInJadwal(${Number(mk.id)})">Buat Jadwal</button>
+            <button type="button" class="secondary" onclick="startEditMk(${Number(mk.id)})">Edit</button>
+            <button type="button" class="danger" onclick="deleteMk(${Number(mk.id)})">Hapus</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadMataKuliah(selectedId = null) {
       const select = document.getElementById('mata_kuliah_id');
+      const prevVal = selectedId !== null ? String(selectedId) : select.value;
       try {
         const res = await fetch('/api/mata-kuliah');
         const json = await res.json();
+        if (!res.ok || !json.success) {
+          throw new Error(json.message || 'Gagal memuat mata kuliah');
+        }
         state.mataKuliah = json.data || [];
-        select.innerHTML = state.mataKuliah
-          .map(mk => `<option value="${mk.id}">${escapeHtml(mk.kode_mk)} - ${escapeHtml(mk.nama_mk)}</option>`)
-          .join('');
+        select.innerHTML =
+          '<option value="">-- Pilih Mata Kuliah --</option>' +
+          state.mataKuliah
+            .map(mk => `<option value="${mk.id}">${escapeHtml(mk.kode_mk)} - ${escapeHtml(mk.nama_mk)}</option>`)
+            .join('');
+        if (prevVal && state.mataKuliah.some((m) => String(m.id) === prevVal)) {
+          select.value = prevVal;
+        }
+        renderFilterDropdowns();
+        renderMataKuliahList();
         applySopDefaults();
-      } catch {
-        select.innerHTML = '<option value="">Gagal memuat mata kuliah</option>';
+      } catch (err) {
+        state.mataKuliah = [];
+        select.innerHTML = `<option value="">MySQL belum terhubung — nyalakan XAMPP MySQL</option>`;
+        const mkList = document.getElementById('mk-list');
+        if (mkList) {
+          mkList.innerHTML = `<div class="sub" style="color:var(--danger-text);">${escapeHtml(err.message)}</div>`;
+        }
       }
     }
 
     function applySopDefaults() {
       if (document.getElementById('edit-id').value) return;
-      const mkId = Number(document.getElementById('mata_kuliah_id').value);
+      const rawVal = document.getElementById('mata_kuliah_id').value;
+      if (!rawVal) {
+        document.getElementById('deadline_tugas_hari').value = '';
+        document.getElementById('ruang_lab').value = '';
+        document.getElementById('jam_mulai').value = '';
+        document.getElementById('jam_selesai').value = '';
+        document.getElementById('asisten_lab').value = '';
+        return;
+      }
+      const mkId = Number(rawVal);
       const mk = state.mataKuliah.find(m => m.id === mkId);
       if (!mk) return;
       const defaults = {
@@ -477,7 +614,12 @@
           asisten: 'Lanjar Setiawan, Habib Mukhlis Triatmojo'
         }
       }[mk.kode_mk];
-      if (!defaults) return;
+      if (!defaults) {
+        if (!document.getElementById('deadline_tugas_hari').value) {
+          document.getElementById('deadline_tugas_hari').value = 7;
+        }
+        return;
+      }
       document.getElementById('deadline_tugas_hari').value = defaults.days;
       document.getElementById('ruang_lab').value = defaults.lab;
       document.getElementById('jam_mulai').value = defaults.start;
@@ -611,6 +753,7 @@
     function startEdit(id) {
       const item = state.jadwals.find(j => String(j.id) === String(id));
       if (!item) return;
+      switchFormTab('jadwal');
       document.getElementById('edit-id').value = item.id;
       document.getElementById('form-title').textContent = `Edit Jadwal (${item.id})`;
       document.getElementById('btn-submit').textContent = 'Simpan Perubahan & Sync (PUT)';
@@ -679,6 +822,80 @@
       resetForm();
       await refreshAll();
     });
+
+    function useMkInJadwal(mkId) {
+      switchFormTab('jadwal');
+      document.getElementById('mata_kuliah_id').value = String(mkId);
+      applySopDefaults();
+    }
+
+    function startEditMk(mkId) {
+      const mk = state.mataKuliah.find((m) => m.id === Number(mkId));
+      if (!mk) return;
+      switchFormTab('mk');
+      document.getElementById('mk-edit-id').value = mk.id;
+      document.getElementById('mk-form-title').textContent = `Edit MK (${mk.kode_mk})`;
+      document.getElementById('btn-submit-mk').textContent = 'Simpan Perubahan MK';
+      document.getElementById('btn-reset-mk').style.display = 'inline-block';
+      document.getElementById('mk_kode').value = mk.kode_mk;
+      document.getElementById('mk_nama').value = mk.nama_mk;
+      document.getElementById('mk_dosen').value = mk.dosen_pengampu;
+      document.getElementById('mk_sks').value = mk.sks;
+      document.getElementById('mk_semester').value = mk.semester;
+    }
+
+    function resetMkForm() {
+      document.getElementById('mk-edit-id').value = '';
+      document.getElementById('mk-form-title').textContent = 'Tambah Mata Kuliah Baru';
+      document.getElementById('btn-submit-mk').textContent = 'Simpan Mata Kuliah';
+      document.getElementById('btn-reset-mk').style.display = 'none';
+      document.getElementById('mk-form').reset();
+    }
+
+    document.getElementById('btn-reset-mk').addEventListener('click', resetMkForm);
+
+    document.getElementById('mk-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('mk-edit-id').value;
+      const payload = {
+        kode_mk: document.getElementById('mk_kode').value.trim().toUpperCase(),
+        nama_mk: document.getElementById('mk_nama').value.trim(),
+        dosen_pengampu: document.getElementById('mk_dosen').value.trim(),
+        sks: Number(document.getElementById('mk_sks').value || 1),
+        semester: Number(document.getElementById('mk_semester').value || 5)
+      };
+
+      const url = editId ? `/api/mata-kuliah/${editId}` : '/api/mata-kuliah';
+      const method = editId ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.message || 'Gagal menyimpan mata kuliah', true);
+        return;
+      }
+      const savedId = json.data?.id || editId || null;
+      showToast(json.message || 'Mata kuliah berhasil disimpan.');
+      resetMkForm();
+      await loadMataKuliah(savedId);
+      await loadJadwal();
+    });
+
+    async function deleteMk(mkId) {
+      const mk = state.mataKuliah.find((m) => m.id === Number(mkId));
+      const label = mk ? `${mk.kode_mk} (${mk.nama_mk})` : `#${mkId}`;
+      if (!confirm(`Hapus mata kuliah ${label}?`)) return;
+      const res = await fetch(`/api/mata-kuliah/${mkId}`, { method: 'DELETE' });
+      const json = await res.json();
+      showToast(json.message || 'Selesai', !res.ok);
+      if (res.ok) {
+        await loadMataKuliah();
+      }
+    }
 
     async function inspectJadwal(id) {
       const res = await fetch(`/api/jadwal/${id}`);
