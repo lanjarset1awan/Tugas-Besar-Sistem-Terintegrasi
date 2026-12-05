@@ -56,39 +56,85 @@ function renderLandingHtml(configured) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Service Manajemen Tugas Praktikum (Cloud - Vercel + Supabase)</title>
+  <title>Service Manajemen Tugas Praktikum</title>
   <style>
-    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color-scheme: dark; }
-    body { margin: 0; min-height: 100vh; background: #0b1120; color: #e2e8f0; display: flex; align-items: center; justify-content: center; padding: 24px; }
-    .card { max-width: 760px; width: 100%; background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 32px; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
-    .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: ${configured ? '#064e3b' : '#7c2d12'}; color: ${configured ? '#6ee7b7' : '#fdba74'}; }
-    h1 { margin: 12px 0 8px; font-size: 24px; color: #f8fafc; }
-    p { color: #94a3b8; line-height: 1.6; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 24px 0; }
-    .box { background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 14px; }
-    .box strong { display: block; color: #38bdf8; margin-bottom: 4px; font-size: 13px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
-    a.btn { text-decoration: none; padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 14px; }
-    .btn-primary { background: #2563eb; color: #fff; }
-    .btn-secondary { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
-    code { background: #1e293b; padding: 2px 6px; border-radius: 4px; color: #93c5fd; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 40px 20px;
+      background: #ffffff;
+      color: #111111;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .status {
+      display: inline-block;
+      font-size: 12px;
+      padding: 2px 8px;
+      border: 1px solid #111111;
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0 0 8px; font-size: 22px; font-weight: 600; }
+    p { margin: 0 0 20px; color: #444444; }
+    table { width: 100%; border-collapse: collapse; margin: 20px 0 24px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #dddddd; }
+    th { font-weight: 600; color: #111111; border-top: 1px solid #111111; border-bottom: 1px solid #111111; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; background: #f4f4f4; padding: 2px 5px; }
+    .links { display: flex; flex-wrap: wrap; gap: 10px; }
+    a.btn {
+      text-decoration: none;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid #111111;
+      color: #111111;
+      background: #ffffff;
+    }
+    a.btn:hover { background: #f4f4f4; }
+    a.btn-primary { background: #111111; color: #ffffff; }
+    a.btn-primary:hover { background: #333333; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <span class="badge">${configured ? 'Cloud Service Online • Supabase Connected' : 'Menunggu Konfigurasi Supabase (.env)'}</span>
-    <h1>Service Manajemen Tugas Praktikum (Cloud)</h1>
-    <p>Layanan REST API berbasis <strong>Node.js + Express + Supabase PostgreSQL</strong> yang di-deploy di <strong>Vercel</strong>. Menerima sinkronisasi otomatis (<code>POST</code>, <code>PUT</code>, <code>DELETE</code>, <code>GET</code>) dari Service Jadwal Praktikum Lokal (MySQL).</p>
-    <div class="grid">
-      <div class="box"><strong>Endpoint Tugas</strong><code>GET/POST/PUT/DELETE /api/tugas</code></div>
-      <div class="box"><strong>Sinkronisasi Jadwal</strong><code>/api/tugas/by-jadwal/:jadwalId</code></div>
-      <div class="box"><strong>Pengumpulan Mahasiswa</strong><code>/api/tugas/:id/pengumpulan</code></div>
-    </div>
-    <div class="actions">
-      <a class="btn btn-primary" href="/api-docs">Buka Swagger API Docs</a>
-      <a class="btn btn-secondary" href="/health">Cek /health</a>
-      <a class="btn btn-secondary" href="/api/tugas">Lihat /api/tugas</a>
-      <a class="btn btn-secondary" href="/api/tugas/statistik">Statistik Tugas</a>
+  <div class="wrap">
+    <div class="status">Status: ${configured ? 'Online (Supabase Terhubung)' : 'Belum Dikonfigurasi'}</div>
+    <h1>Service Manajemen Tugas Praktikum</h1>
+    <p>REST API Cloud berbasis Node.js, Express, dan Supabase PostgreSQL yang di-deploy di Vercel untuk menerima sinkronisasi (GET, POST, PUT, DELETE) dari Service Jadwal Praktikum Lokal.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Fitur</th>
+          <th>Endpoint</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Manajemen Tugas</td>
+          <td><code>GET / POST / PUT / DELETE /api/tugas</code></td>
+        </tr>
+        <tr>
+          <td>Sinkronisasi Jadwal Lokal</td>
+          <td><code>GET / PUT / DELETE /api/tugas/by-jadwal/:jadwalId</code></td>
+        </tr>
+        <tr>
+          <td>Pengumpulan Mahasiswa</td>
+          <td><code>GET / POST /api/tugas/:id/pengumpulan</code></td>
+        </tr>
+        <tr>
+          <td>Statistik Tugas</td>
+          <td><code>GET /api/tugas/statistik</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="links">
+      <a class="btn btn-primary" href="/api-docs">Swagger API Docs</a>
+      <a class="btn" href="/health">Health Check</a>
+      <a class="btn" href="/api/tugas">Data Tugas (JSON)</a>
+      <a class="btn" href="/api/tugas/statistik">Statistik</a>
     </div>
   </div>
 </body>
