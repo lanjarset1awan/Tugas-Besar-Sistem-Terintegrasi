@@ -50,7 +50,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"kode_mk\": \"IF305\",\n  \"nama_mk\": \"Komputasi Awan\",\n  \"sks\": 3,\n  \"semester\": 5,\n  \"dosen_pengampu\": \"Dr. Rina Marlina, M.T\"\n}"
+              "raw": "{\n  \"kode_mk\": \"SISTEM_TERTANAM\",\n  \"nama_mk\": \"Praktikum Sistem Tertanam\",\n  \"sks\": 1,\n  \"semester\": 5,\n  \"dosen_pengampu\": \"Erwin Adriono, S.T., M.T.\"\n}"
             },
             "url": "{{local_url}}/api/mata-kuliah"
           }
@@ -87,7 +87,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"mata_kuliah_id\": 1,\n  \"modul_ke\": 4,\n  \"judul_pertemuan\": \"Integrasi Layanan Cloud Vercel & Lokal MySQL\",\n  \"topik\": \"Implementasi REST API GET, POST, PUT, DELETE antar dua service\",\n  \"tanggal_praktikum\": \"2026-12-10\",\n  \"jam_mulai\": \"08:00:00\",\n  \"jam_selesai\": \"10:30:00\",\n  \"ruang_lab\": \"Lab Komputasi Terpadu 1\",\n  \"asisten_lab\": \"Rizky Pratama, S.Kom\",\n  \"kelas\": \"A\",\n  \"kuota\": 30,\n  \"auto_create_tugas\": true,\n  \"deadline_tugas_hari\": 7,\n  \"prioritas_tugas\": \"TINGGI\"\n}"
+              "raw": "{\n  \"mata_kuliah_id\": 2,\n  \"modul_ke\": 6,\n  \"judul_pertemuan\": \"React Native\",\n  \"topik\": \"Pembuatan aplikasi mobile cross-platform berbasis React Native sesuai SOP PPB 2026\",\n  \"tanggal_praktikum\": \"2026-10-24\",\n  \"jam_mulai\": \"13:00:00\",\n  \"jam_selesai\": \"15:00:00\",\n  \"ruang_lab\": \"Lab. Rekayasa Perangkat Lunak\",\n  \"asisten_lab\": \"Naufal Labib Nugroho, Gavrila Samana Ahmad\",\n  \"kelas\": \"Shift 3\",\n  \"kuota\": 30,\n  \"auto_create_tugas\": true,\n  \"deadline_tugas_hari\": 9,\n  \"prioritas_tugas\": \"TINGGI\"\n}"
             },
             "url": "{{local_url}}/api/jadwal"
           }
@@ -113,7 +113,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"judul_pertemuan\": \"Integrasi REST API Cloud & Lokal (Update Jadwal)\",\n  \"ruang_lab\": \"Lab Sistem Terdistribusi 2\",\n  \"tanggal_praktikum\": \"2026-12-12\"\n}"
+              "raw": "{\n  \"judul_pertemuan\": \"React Native (Reschedule Shift 4)\",\n  \"ruang_lab\": \"Lab. Rekayasa Perangkat Lunak\",\n  \"tanggal_praktikum\": \"2026-10-25\"\n}"
             },
             "url": "{{local_url}}/api/jadwal/{{created_jadwal_id}}"
           }
@@ -190,7 +190,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"kode_mk\": \"IF301\",\n  \"nama_mk\": \"Sistem Terintegrasi\",\n  \"judul_tugas\": \"Tugas Mandiri: Analisis Latency Hybrid Cloud\",\n  \"deskripsi\": \"Ukur response time endpoint cloud Vercel vs MySQL lokal.\",\n  \"kategori\": \"TUGAS_TAMBAHAN\",\n  \"prioritas\": \"TINGGI\",\n  \"deadline\": \"2026-12-18T23:59:59+07:00\",\n  \"sumber\": \"MANUAL\"\n}"
+              "raw": "{\n  \"kode_mk\": \"PROGDAS\",\n  \"nama_mk\": \"Praktikum Pemrograman Dasar\",\n  \"judul_tugas\": \"Tugas Akhir: Makalah & Video Demonstrasi Aplikasi ProgDas 2026\",\n  \"deskripsi\": \"Pembuatan makalah Tugas Akhir serta upload video demonstrasi aplikasi ke YouTube untuk penilaian dosen pengampu sesuai SOP ProgDas 2026.\",\n  \"kategori\": \"PROJECT\",\n  \"prioritas\": \"TINGGI\",\n  \"deadline\": \"2026-11-22T23:59:59+07:00\",\n  \"sumber\": \"MANUAL\"\n}"
             },
             "url": "{{cloud_url}}/api/tugas"
           }
@@ -248,7 +248,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nim\": \"220102001\",\n  \"nama_mahasiswa\": \"Andi Wijaya\",\n  \"link_berkas\": \"https://github.com/andi-wijaya/tugas-sistem-terintegrasi\",\n  \"catatan\": \"Semua endpoint GET, POST, PUT, DELETE telah diuji.\"\n}"
+              "raw": "{\n  \"nim\": \"21120124120023\",\n  \"nama_mahasiswa\": \"Lanjar Setiawan\",\n  \"link_berkas\": \"https://github.com/lanjarset1awan/tugas-akhir-progdas-2026\",\n  \"catatan\": \"Makalah dan video demo aplikasi Tugas Akhir ProgDas 2026 telah diuji melalui REST API.\"\n}"
             },
             "url": "{{cloud_url}}/api/tugas/{{cloud_tugas_id}}/pengumpulan"
           }

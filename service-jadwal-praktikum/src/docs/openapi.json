@@ -17,23 +17,23 @@
         "type": "object",
         "required": ["judul_pertemuan", "tanggal_praktikum", "jam_mulai", "jam_selesai", "ruang_lab", "asisten_lab"],
         "properties": {
-          "mata_kuliah_id": { "type": "integer", "example": 1 },
-          "kode_mk": { "type": "string", "example": "IF301", "description": "Alternatif jika tidak mengisi mata_kuliah_id" },
-          "nama_mk": { "type": "string", "example": "Sistem Terintegrasi" },
-          "modul_ke": { "type": "integer", "example": 4 },
-          "judul_pertemuan": { "type": "string", "example": "Integrasi REST API Cloud & Lokal" },
-          "topik": { "type": "string", "example": "Sinkronisasi otomatis MySQL lokal dengan Supabase Cloud" },
-          "hari": { "type": "string", "enum": ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"] },
-          "tanggal_praktikum": { "type": "string", "format": "date", "example": "2026-12-10" },
-          "jam_mulai": { "type": "string", "example": "08:00:00" },
-          "jam_selesai": { "type": "string", "example": "10:30:00" },
-          "ruang_lab": { "type": "string", "example": "Lab Komputasi Terpadu 1" },
-          "asisten_lab": { "type": "string", "example": "Rizky Pratama, S.Kom" },
-          "kelas": { "type": "string", "example": "A" },
+          "mata_kuliah_id": { "type": "integer", "example": 2 },
+          "kode_mk": { "type": "string", "example": "PPB", "description": "Alternatif jika tidak mengisi mata_kuliah_id" },
+          "nama_mk": { "type": "string", "example": "Praktikum Pemrograman Perangkat Bergerak" },
+          "modul_ke": { "type": "integer", "example": 6 },
+          "judul_pertemuan": { "type": "string", "example": "React Native" },
+          "topik": { "type": "string", "example": "Pembuatan aplikasi mobile cross-platform berbasis React Native sesuai SOP PPB 2026" },
+          "hari": { "type": "string", "enum": ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"], "example": "Sabtu" },
+          "tanggal_praktikum": { "type": "string", "format": "date", "example": "2026-10-24" },
+          "jam_mulai": { "type": "string", "example": "13:00:00" },
+          "jam_selesai": { "type": "string", "example": "15:00:00" },
+          "ruang_lab": { "type": "string", "example": "Lab. Rekayasa Perangkat Lunak" },
+          "asisten_lab": { "type": "string", "example": "Naufal Labib Nugroho, Gavrila Samana Ahmad" },
+          "kelas": { "type": "string", "example": "Shift 3" },
           "kuota": { "type": "integer", "example": 30 },
           "status": { "type": "string", "enum": ["TERJADWAL", "BERLANGSUNG", "SELESAI", "DIBATALKAN"], "default": "TERJADWAL" },
           "auto_create_tugas": { "type": "boolean", "default": true },
-          "deadline_tugas_hari": { "type": "integer", "default": 7 },
+          "deadline_tugas_hari": { "type": "integer", "default": 9 },
           "prioritas_tugas": { "type": "string", "enum": ["RENDAH", "SEDANG", "TINGGI", "MENDESAK"], "default": "SEDANG" }
         }
       },
@@ -41,11 +41,11 @@
         "type": "object",
         "required": ["kode_mk", "nama_mk", "dosen_pengampu"],
         "properties": {
-          "kode_mk": { "type": "string", "example": "IF305" },
-          "nama_mk": { "type": "string", "example": "Keamanan Jaringan" },
-          "sks": { "type": "integer", "example": 3 },
+          "kode_mk": { "type": "string", "example": "SISTEM_TERTANAM" },
+          "nama_mk": { "type": "string", "example": "Praktikum Sistem Tertanam" },
+          "sks": { "type": "integer", "example": 1 },
           "semester": { "type": "integer", "example": 5 },
-          "dosen_pengampu": { "type": "string", "example": "Dr. Ahmad Fauzi, M.T" }
+          "dosen_pengampu": { "type": "string", "example": "Erwin Adriono, S.T., M.T." }
         }
       }
     }

@@ -3,7 +3,7 @@
 | Informasi Proyek | Detail |
 | :--- | :--- |
 | **Judul Proyek** | Integrasi Layanan Manajemen Tugas dan Penjadwalan Praktikum Mahasiswa Menggunakan Arsitektur REST API Berbasis Cloud dan Lokal |
-| **Anggota Kelompok** | 1. `[Isi Nama & NIM Anggota 1]`<br>2. `[Isi Nama & NIM Anggota 2]`<br>3. `[Isi Nama & NIM Anggota 3 (opsional)]` |
+| **Anggota Kelompok** | Kelompok 8:<br>1. Kayla Radhiya Putri Ghaisani (`21120124130044`)<br>2. Amanda Lalita Tri Gunawan (`21120124130076`)<br>3. Lanjar Setiawan (`21120124120023`) |
 | **Repository GitHub** | `https://github.com/lanjarset1awan/Tugas-Besar-Sistem-Terintegrasi` |
 | **URL Cloud Service (Vercel)** | `https://tugas-besar-sistem-terintegrasi.vercel.app` |
 | **URL Swagger Cloud** | `https://tugas-besar-sistem-terintegrasi.vercel.app/api-docs` |
@@ -23,6 +23,15 @@ Oleh karena itu, dibangun sebuah sistem terintegrasi berbasis **arsitektur micro
 2. Mengimplementasikan otomatisasi pembuatan tugas di Cloud Supabase setiap kali jadwal praktikum dibuat di MySQL lokal.
 3. Menerapkan deployment cloud berbasis serverless pada Vercel yang terhubung dengan database Supabase PostgreSQL.
 4. Menyediakan dokumentasi API yang terstandarisasi menggunakan **Swagger / OpenAPI 3.0** serta koleksi pengujian **Postman**.
+
+### 1.3 Ruang Lingkup & Dataset SOP Praktikum 2026
+Agar implementasi sistem merepresentasikan kebutuhan nyata di Departemen Teknik Komputer Universitas Diponegoro, seluruh data awal (*seed data*), nilai bawaan formulir dashboard (`applySopDefaults()`), serta contoh payload dokumentasi disesuaikan langsung dengan **3 dokumen SOP Praktikum 2026** (total **3 mata kuliah**, **21 modul jadwal praktikum** di MySQL lokal, dan **24 tugas** di Cloud Supabase yang terdiri atas `21` tugas `AUTO_JADWAL` serta `3` tugas `MANUAL`):
+
+| Kode MK | Nama Praktikum & Lokasi Lab | Dosen Pengampu & Koordinator Asisten | Jumlah Modul & Jadwal | Aturan Tugas & Batas ACC Laporan |
+| :--- | :--- | :--- | :--- | :--- |
+| `ELDAS` | Praktikum Elektronika Dasar<br>`Ruang Dexlite R.408 (Lab. Sistem Tertanam dan Robotika)` | Dosen: Erwin Adriono, S.T., M.T.<br>Koord: Wan Azka Khairi Muhammad | 7 Modul (`2026-09-05` s.d. `2026-10-31`)<br>6 Shift (Sabtu/Minggu) | Batas ACC laporan **9 hari** (`deadline_tugas_hari = 9`) + Tugas Pendahuluan (PDF) |
+| `PPB` | Praktikum Pemrograman Perangkat Bergerak<br>`Lab. Rekayasa Perangkat Lunak` | Dosen: Eko Didik Widianto, S.T., M.T.<br>Koord: Rafael Ardiansyah | 6 Modul (`2026-09-05` s.d. `2026-10-24`)<br>6 Shift (Sabtu/Minggu) | Batas ACC laporan **9 hari** (`deadline_tugas_hari = 9`) + Tugas Akhir PPB |
+| `PROGDAS` | Praktikum Pemrograman Dasar<br>`Lab. Rekayasa Perangkat Lunak` | Dosen: Rinta Kridalukmana, S.Kom., M.T., Ph.D. & Ilmam Fauzi Hashbil Alim, S.T., M.Kom.<br>Koord: Fransiskus F. Sinaga | 8 Modul (`2026-09-04` s.d. `2026-11-06`)<br>8 Shift (Jumat/Sabtu) | Batas ACC laporan **10 hari** (`deadline_tugas_hari = 10`) + Makalah & Video Tugas Akhir |
 
 ---
 
@@ -212,7 +221,7 @@ Struktur direktori utama:
 - `src/config/database.js`: Mengelola *connection pool* `mysql2/promise` dengan `dateStrings: true` untuk menjaga konsistensi format `DATE` dan `TIME`.
 - `src/services/cloudTaskClient.js`: HTTP client berbasis `axios` yang mengirimkan request `GET`, `POST`, `PUT`, dan `DELETE` ke Cloud Service dengan header `x-api-key` dan pengukuran latensi (`latencyMs`).
 - `src/controllers/jadwalController.js`: Mengelola logika bisnis CRUD jadwal sekaligus memanggil `cloudTaskClient`, memperbarui kolom `cloud_tugas_id` & `sync_status`, serta mencatat setiap request ke tabel `log_sinkronisasi`.
-- `src/public/index.html`: Antarmuka web lokal interaktif untuk demonstrasi langsung CRUD jadwal, pemantauan tugas cloud, dan inspeksi log komunikasi HTTP.
+- `src/public/index.html`: Antarmuka web lokal interaktif untuk demonstrasi langsung CRUD jadwal, pengisian otomatis aturan SOP per mata kuliah (`applySopDefaults()`), filter data per mata kuliah (`ELDAS`, `PPB`, `PROGDAS`), pemantauan tugas cloud, dan inspeksi log komunikasi HTTP.
 
 #### Mekanisme Resiliensi (Graceful Degradation)
 Apabila Cloud Service sedang tidak dapat dijangkau saat jadwal baru dibuat, jadwal tetap tersimpan di MySQL lokal dengan `sync_status = 'FAILED'` sehingga data lokal tidak hilang. Admin/asisten dapat menjalankan `POST /api/jadwal/:id/sync` atau `POST /api/jadwal/sync-all` untuk menyinkronkan ulang ke Cloud.
@@ -241,7 +250,7 @@ Struktur direktori utama:
 ### 4.1 Persiapan Database Supabase
 1. Buat project baru pada dashboard [Supabase](https://supabase.com/).
 2. Masuk ke **SQL Editor** dan jalankan seluruh skrip `service-manajemen-tugas/database/schema_supabase.sql`.
-3. Skrip ini otomatis membuat tabel `tugas_praktikum`, tabel `pengumpulan_tugas`, *partial unique index* `idx_tugas_auto_jadwal_unique`, *trigger* `updated_at`, view `v_ringkasan_tugas`, serta data awal (*seed*) untuk jadwal ID 1 s.d 3.
+3. Skrip ini otomatis membuat tabel `tugas_praktikum`, tabel `pengumpulan_tugas`, *partial unique index* `idx_tugas_auto_jadwal_unique`, *trigger* `updated_at`, view `v_ringkasan_tugas`, serta data awal (*seed*) sesuai 3 SOP Praktikum 2026 untuk jadwal ID `1` s.d. `21` ditambah `3` tugas tambahan (`PRE_LAB` / `PROJECT`) dan `2` sampel pengumpulan tugas.
 4. Salin **Project URL** dan **service_role secret key** dari menu **Project Settings -> API**.
 
 ### 4.2 Deployment Service ke Vercel
@@ -304,19 +313,19 @@ Kedua service dilengkapi spesifikasi **OpenAPI 3.0.3** (`src/docs/openapi.json`)
 **Request (`POST http://localhost:3001/api/jadwal`):**
 ```json
 {
-  "mata_kuliah_id": 1,
-  "modul_ke": 4,
-  "judul_pertemuan": "Integrasi REST API Hybrid Cloud & Lokal",
-  "topik": "Sinkronisasi data MySQL Lokal ke Supabase Cloud melalui Vercel",
-  "tanggal_praktikum": "2026-12-10",
-  "jam_mulai": "08:00:00",
-  "jam_selesai": "10:30:00",
-  "ruang_lab": "Lab Komputasi Terpadu 1",
-  "asisten_lab": "Rizky Pratama, S.Kom",
-  "kelas": "A",
-  "kuota": 30,
+  "mata_kuliah_id": 2,
+  "modul_ke": 6,
+  "judul_pertemuan": "React Native",
+  "topik": "Pengembangan aplikasi mobile hybrid berbasis React Native sesuai SOP PPB 2026",
+  "tanggal_praktikum": "2026-10-24",
+  "jam_mulai": "13:00:00",
+  "jam_selesai": "15:00:00",
+  "ruang_lab": "Lab. Rekayasa Perangkat Lunak",
+  "asisten_lab": "Naufal Labib Nugroho, Gavrila Samana Ahmad",
+  "kelas": "Shift 3",
+  "kuota": 32,
   "auto_create_tugas": true,
-  "deadline_tugas_hari": 7,
+  "deadline_tugas_hari": 9,
   "prioritas_tugas": "TINGGI"
 }
 ```
@@ -327,12 +336,12 @@ Kedua service dilengkapi spesifikasi **OpenAPI 3.0.3** (`src/docs/openapi.json`)
   "success": true,
   "message": "Jadwal praktikum berhasil dibuat di MySQL lokal dan tugas otomatis berhasil dibuat di Cloud Supabase!",
   "data": {
-    "id": 4,
-    "mata_kuliah_id": 1,
-    "kode_mk": "IF301",
-    "nama_mk": "Sistem Terintegrasi",
-    "modul_ke": 4,
-    "judul_pertemuan": "Integrasi REST API Hybrid Cloud & Lokal",
+    "id": 22,
+    "mata_kuliah_id": 2,
+    "kode_mk": "PPB",
+    "nama_mk": "Praktikum Pemrograman Perangkat Bergerak",
+    "modul_ke": 6,
+    "judul_pertemuan": "React Native",
     "cloud_tugas_id": "a9b1c2d3-...",
     "sync_status": "SYNCED"
   },
@@ -343,8 +352,8 @@ Kedua service dilengkapi spesifikasi **OpenAPI 3.0.3** (`src/docs/openapi.json`)
     "latency_ms": 185,
     "tugas": {
       "id": "a9b1c2d3-...",
-      "jadwal_id": 4,
-      "judul_tugas": "Laporan Praktikum Modul 4: Integrasi REST API Hybrid Cloud & Lokal",
+      "jadwal_id": 22,
+      "judul_tugas": "Laporan Praktikum Modul 6: React Native",
       "sumber": "AUTO_JADWAL",
       "status": "BELUM_DIKERJAKAN"
     }
